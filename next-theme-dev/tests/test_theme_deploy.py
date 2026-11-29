@@ -244,6 +244,15 @@ class ThemeDeployTest(unittest.TestCase):
         self.assertIn("ledger.jsonl:2 is not a ledger entry", out)
         self.assertNotIn("Traceback", out)
 
+    def test_status_prints_minimal_hand_written_entry(self):
+        path = self.repo / ".theme-deploy" / "ledger.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"store": STORE, "theme_id": "42", "status": "ok",
+                                    "commit": self.first}) + "\n")
+        rc, out = self.run_tool("status")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("pushed 0", out)
+
     def test_status_lists_ledger(self):
         self.run_tool("push", "--theme-id", "42", "--yes")
         rc, out = self.run_tool("status")

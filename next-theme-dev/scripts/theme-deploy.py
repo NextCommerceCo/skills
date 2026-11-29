@@ -365,8 +365,8 @@ def cmd_status(s: dict, args) -> int:
     if not entries:
         print(f"no ledger entries in {s['ledger']}")
     for e in entries:
-        print(f"{e['time']}  {e['store']}  theme {e['theme_id']}  {e['commit'][:12]}  "
-              f"{e['status']}  pushed {len(e['pushed'])}  deleted-pending {len(e['deleted'])}")
+        print(f"{e.get('time', '?')}  {e['store']}  theme {e['theme_id']}  {e['commit'][:12]}  "
+              f"{e['status']}  pushed {len(e.get('pushed', []))}  deleted-pending {len(e.get('deleted', []))}")
     return 0
 
 
