@@ -181,7 +181,8 @@ change the saved connection settings.
 Pull the whole theme, into a scratch directory when the checkout must not
 change. `ntk pull <file>` fails on 1.3.0: the templates endpoint ignores the
 `?name=` filter and returns the full list, which the single-file path cannot
-read. A pull can also download `checkout/` files that push never uploads (see
+read. It logs an error, writes nothing and still exits 0, so never script it
+([theme-kit#39](https://github.com/NextCommerceCo/theme-kit/issues/39)). A pull can also download `checkout/` files that push never uploads (see
 "Directory Structure").
 
 ---
