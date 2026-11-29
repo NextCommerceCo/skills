@@ -23,7 +23,8 @@ It knows:
   browser automation dependency.
 - Ready-made recipes: brand colors and fonts, custom pages, product page
   redesigns, side cart changes, navigation, translations.
-- The hard-won gotchas that silently break themes.
+- The hard-won gotchas that silently break themes, plus the platform and
+  Spark behaviors a theme must be built around, each with a check.
 
 **Starting from a Figma design?** Run
 [Theme Figma Handoff](../next-theme-figma/) first. It turns the design into a
@@ -38,9 +39,13 @@ complete, and which sections are ready to build. Sections that still wait on a
 decision, such as a price, a shipping promise, or a claim that needs proof,
 are listed so you can settle them before they are built.
 
+**Moving a NEXT store from an Intro Bootstrap or custom theme to Spark?**
+That is an owner-approved project with its own sibling skill,
+[Theme Migrate](../next-theme-migrate/).
+
 ## What You Need
 
-- **Python 3.10 or newer** and **NEXT Theme Kit 1.2.0**. Your assistant checks
+- **Python 3.10 or newer** and **NEXT Theme Kit 1.3.0**. Your assistant checks
   the actual `ntk` executable in use, which avoids confusing a pipx or uv
   installation with a separate system Python package.
 - **A Next Commerce store** with an API key that has theme permissions,

@@ -230,7 +230,7 @@ class CommandTruthTest(unittest.TestCase):
             "https://developers.nextcommerce.com/docs/storefront/themes/theme-kit",
             combined,
         )
-        self.assertIn("NEXT Theme Kit 1.2.0", markdown)
+        self.assertIn("NEXT Theme Kit 1.3.0", markdown)
         self.assertIn("NTK_APIKEY", markdown)
 
         for unreleased_surface in (

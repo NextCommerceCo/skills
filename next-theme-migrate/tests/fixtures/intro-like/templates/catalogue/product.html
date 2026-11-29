@@ -1,0 +1,7 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<form method="post" action="/cart/add/">{% csrf_token %}<button>{% t 'product.add' %}</button></form>
+{% include 'partials/reviews.html' %}
+<script src="//widget.reviews-vendor.example/loader.js" async></script>
+{% app_hook 'view_product' %}
+{% endblock content %}

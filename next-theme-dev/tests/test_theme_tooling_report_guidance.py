@@ -239,8 +239,8 @@ class ThemeToolingReportGuidanceTest(unittest.TestCase):
             r"their own named blocks",
         )
 
-    def test_theme_kit_1_2_guidance_uses_the_released_surface(self):
-        self.assertIn("NEXT Theme Kit 1.2.0", self.markdown)
+    def test_theme_kit_1_3_guidance_uses_the_released_surface(self):
+        self.assertIn("NEXT Theme Kit 1.3.0", self.markdown)
         self.assertIn("NTK_APIKEY", self.markdown)
         self.assertIn(
             "ntk push templates/catalogue/product.<template-key>.html",
@@ -323,7 +323,7 @@ class ThemeToolingReportGuidanceTest(unittest.TestCase):
     def test_plain_language_readme_matches_current_theme_safety_contract(self):
         for required in (
             "Python 3.10 or newer",
-            "NEXT Theme Kit 1.2.0",
+            "NEXT Theme Kit 1.3.0",
             "selected remote theme",
             "rollback source",
             "printed upload count",

@@ -17,11 +17,11 @@ Complete every item before asking for final approval:
 
 1. Resolve the actual `ntk` executable and read the version it emits. Do not use
    package metadata from an unrelated system Python to identify a pipx or uv
-   installation. This skill's command contract targets Theme Kit 1.2.0.
+   installation. This skill's command contract targets Theme Kit 1.3.0.
 2. Run `ntk list` for the intended environment and confirm the store, theme ID,
    name, and which theme is Active. Treat those values as one deployment target.
 3. Build an exact upload manifest. Confirm every path exists and uses an
-   accepted theme path and extension. Theme Kit 1.2.0 can omit invalid explicit
+   accepted theme path and extension. Theme Kit 1.3.0 can omit invalid explicit
    paths from its upload set, so compare the printed upload count with the
    manifest count.
 4. Label each manifest entry route-specific or shared. Call out the routes that
