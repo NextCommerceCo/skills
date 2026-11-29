@@ -31,8 +31,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-# Mirrors GLOB_PATTERN in Theme Kit 1.3.0 ntk/conf.py. ntk uploads nothing else,
-# and silently drops explicit paths outside it.
+# Mirrors GLOB_PATTERN in Theme Kit 1.3.0 ntk/conf.py, including its ".tff" entry.
+# ntk uploads nothing else, and silently drops explicit paths outside it.
 MEDIA = {".woff2", ".gif", ".ico", ".png", ".jpg", ".jpeg", ".svg", ".eot", ".tff", ".ttf",
          ".woff", ".webp", ".mp4", ".webm", ".mp3", ".pdf"}
 THEME_PATHS = {
@@ -154,10 +154,15 @@ def export(repo: Path, commit: str, dest: Path) -> None:
             tar.extractall(dest)
 
 
+def drop_final_newline(x: bytes) -> bytes:
+    return x[:-1] if x.endswith(b"\n") else x
+
+
 def same(a: bytes, b: bytes, path: str) -> bool:
     # The store has been observed to drop the final newline of text files on readback.
+    # Drop at most one trailing \n from each side; normalize nothing else.
     if os.path.splitext(path)[1] in TEXT_EXT:
-        return a.rstrip(b"\r\n") == b.rstrip(b"\r\n")
+        return drop_final_newline(a) == drop_final_newline(b)
     return a == b
 
 
@@ -173,6 +178,9 @@ def compare(export_dir: Path, pulled: Path, expected: list[str]) -> dict:
 def readback(s: dict, theme_id: str, commit: str, export_dir: Path, include_settings: bool) -> bool:
     expected = [f for f in commit_theme_files(s["repo"], commit)
                 if include_settings or f != SETTINGS_DATA]
+    if not expected:
+        print(f"readback FAIL: commit {commit[:12]} has no theme files; check --repo and --commit")
+        return False
     with tempfile.TemporaryDirectory() as pulled:
         rc, out = ntk(["pull", "--store", s["store"], "--theme_id", theme_id], Path(pulled))
         if rc != 0:
@@ -303,10 +311,13 @@ def cmd_push(s: dict, args) -> int:
         try:
             after = active_theme(store, tid)
         except Refused as e:
-            entry["status"] = "unverified"
+            entry["status"] = status if status != "ok" else "unverified"
             append_ledger(s["ledger"], entry)
-            print(f"files were pushed but the after-push check failed: {e}\n"
-                  f"ledger   unverified: {p['commit'][:12]} -> theme {tid}; run readback")
+            if status == "ok":
+                print(f"files were pushed but the after-push check failed: {e}")
+            else:
+                print(f"after-push check also failed: {e}")
+            print(f"ledger   {entry['status']}: {p['commit'][:12]} -> theme {tid}; run readback")
             return 1
         if after != before:
             entry["status"] = "active-changed"

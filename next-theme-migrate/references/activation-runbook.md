@@ -22,8 +22,9 @@ file by file with what should be there.
 3. **Freeze the rollback target.** Pull the old theme read-only and compare it
    with the phase 0 pull: `diff -r <phase 0 pull> <fresh pull>`, leaving
    `configs/settings_data.json` to step 4. If the phase 0 pull is gone, re-run
-   `migrate-inventory.py` on the fresh pull and compare `source.file_sha256`
-   with the baseline inventory. A difference means the merchant changed the
+   `migrate-inventory.py` on the fresh pull and compare `source.tree_sha256`
+   (it leaves out settings data) with the baseline; where it differs, compare
+   `source.file_sha256` entry by entry, skipping `configs/settings_data.json`. A difference means the merchant changed the
    old theme: carry those changes or record why not.
 4. **Re-sync settings.** The new theme carries saved values from the day they
    were copied.
@@ -56,8 +57,8 @@ file by file with what should be there.
    No order.
 4. The owner confirms in their own analytics tools that page views and adds to
    cart arrive. Your checks blocked analytics hosts and cannot see this.
-5. Read back the new theme: it still matches the commit plus the re-synced
-   settings.
+5. Read back the new theme with `theme-deploy.py readback --include-settings-data`
+   at the settings commit: theme files and the re-synced settings both match.
 
 ## 4. First 24 hours
 

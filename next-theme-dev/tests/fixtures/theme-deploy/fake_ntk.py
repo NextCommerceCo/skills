@@ -5,6 +5,7 @@ FAKE_NTK_LOG     file that receives one JSON line per call: argv and whether the
 FAKE_NTK_THEMES  "7:Live:active,42:Preview" for `list`
 FAKE_NTK_REMOTE  directory that plays the theme on the store
 FAKE_NTK_LIST_OK number of `list` calls that succeed; later ones fail (unset: all succeed)
+FAKE_NTK_PUSH_DROP number of named files `push` silently drops (unset: none)
 `push` copies the named files into the remote and drops each text file's final
 newline, as the store has been observed to do; it also echoes the key so the
 caller's redaction is tested. `pull` copies the remote into the working directory.
@@ -35,6 +36,7 @@ if cmd == "list":
         print(f"2026-01-01 00:00:00 INFO [development] \t[{tid}] \t{name}{active}", file=sys.stderr)
 elif cmd == "push":
     found = [n for n in names if Path(n).is_file()]
+    found = found[:len(found) - int(os.environ.get("FAKE_NTK_PUSH_DROP", "0"))]
     print(f"2026-01-01 00:00:00 INFO [development] Uploading {len(found)} files to theme id x", file=sys.stderr)
     print(f"debug apikey={key}", file=sys.stderr)
     for n in found:

@@ -17,7 +17,7 @@ with its own skill.
 |---|---|
 | Start | A plain report on the current theme: what kind it is, which pages it has, which settings and translations it uses, which outside scripts it loads, and features it seems to have (side cart, upsells, gifts, reviews) for you to confirm |
 | Build | A new, unpublished theme on your store, built in stages: page frame, analytics, cart, product pages, then the remaining pages |
-| Checks | Side-by-side comparisons with the live store at phone, tablet and desktop widths, a list of every page address and what it shows, and proof that your analytics tools receive the same events |
+| Checks | Side-by-side comparisons with the live store at phone, tablet and desktop widths, a list of every page address and what it shows, and a check that the new theme sends the same analytics events, with the same details, as the live theme (you confirm delivery in your own analytics tools at switch-over) |
 | Switch-over | A runbook: what to check the day before, how to publish, what to watch in the first day, and how to switch back |
 
 > [!IMPORTANT]

@@ -265,8 +265,9 @@ rollback target is unchanged.
 ## Platform Traps
 
 Platform behaviour that bites a migration (readback differences, upload paths,
-caching, locale lookups, template errors) lives in next-theme-dev's
-`references/platform-behaviors.md`. Read it before phase 1. Two checks to run
+locale lookups, template errors) lives in next-theme-dev's
+`references/platform-behaviors.md`; caching is in next-theme-dev's SKILL.md
+("Full-Page Caching"). Read it before phase 1. Two checks to run
 here: the store strips a file's final newline on readback (observed), so
 compare with the final newline dropped from each side; and a route the source
 has no template for may serve blank on the live theme.
@@ -280,7 +281,7 @@ request. It reads the source theme folders (`assets`, `checkout`, `configs`,
 
 | Output | Holds |
 |---|---|
-| `classification` | `spark` (manifest names Spark, or Spark markers without `{% core_js %}`), `intro-derived` (`{% core_js %}` or Intro markers), or `custom`, with reasons and stock-Intro partial overlap |
+| `classification` | `spark` (manifest names Spark, or two or more Spark markers without `{% core_js %}`), `intro-derived` (`{% core_js %}` or Intro markers), or `custom`, with reasons and stock-Intro partial overlap |
 | `fork_point` | Spark version, commit and dirty state from the `--spark` checkout |
 | `templates` | source, Spark, both; platform routes with no source template flagged `check live: may serve blank`; source-only templates, with alternates marked |
 | `checkout` | `checkout/` files and the dashboard-only note |

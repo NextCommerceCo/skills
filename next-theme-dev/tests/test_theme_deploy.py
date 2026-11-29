@@ -195,6 +195,39 @@ class ThemeDeployTest(unittest.TestCase):
         self.assertNotIn("REFUSED", out)
         self.assertEqual(self.ledger()[-1]["status"], "unverified")
 
+    def test_readback_does_not_hide_extra_trailing_lines(self):
+        self.assertEqual(self.run_tool("push", "--theme-id", "42", "--yes")[0], 0)
+        (self.remote / "templates/index.html").write_text("<h1>home</h1>")
+        self.assertEqual(self.run_tool("readback", "--theme-id", "42")[0], 0)
+        (self.remote / "templates/index.html").write_text("<h1>home</h1>\n\n")
+        rc, out = self.run_tool("readback", "--theme-id", "42")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("DIFFER   templates/index.html", out)
+
+    def test_commit_without_theme_files_never_records_ok(self):
+        repo2 = Path(self.tmp.name) / "docs-only"
+        repo2.mkdir()
+        run = lambda *a: subprocess.run(["git", "-C", str(repo2), "-c", "user.name=t", "-c",
+                                         "user.email=t@example.com", *a], env=self.env, check=True,
+                                        capture_output=True)
+        (repo2 / ".theme-deploy.json").write_text(json.dumps({"store": STORE, "protected_theme_ids": [7]}))
+        (repo2 / "README.md").write_text("docs\n")
+        run("init", "-q"); run("add", "-A"); run("commit", "-q", "-m", "docs")
+        out = subprocess.run([sys.executable, str(SCRIPT), "push", "--theme-id", "42", "--yes",
+                              "--repo", str(repo2)], env=self.env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertIn("has no theme files", out.stdout)
+        ledger = [json.loads(l) for l in (repo2 / ".theme-deploy" / "ledger.jsonl").read_text().splitlines()]
+        self.assertNotEqual(ledger[-1]["status"], "ok")
+
+    def test_failed_push_keeps_push_failed_when_after_check_fails(self):
+        self.env["FAKE_NTK_LIST_OK"] = "1"
+        self.env["FAKE_NTK_PUSH_DROP"] = "1"
+        rc, out = self.run_tool("push", "--theme-id", "42", "--yes")
+        self.assertEqual(rc, 1, out)
+        self.assertNotIn("files were pushed", out)
+        self.assertEqual(self.ledger()[-1]["status"], "push-failed")
+
     def test_status_lists_ledger(self):
         self.run_tool("push", "--theme-id", "42", "--yes")
         rc, out = self.run_tool("status")

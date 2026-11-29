@@ -57,7 +57,7 @@ each and record the ruling:
 |---|---|---|
 | Writes in flight | blocks the whole drawer until the write returns | asynchronous; the shopper can keep acting or close the drawer |
 | Upsell and bump toggles | may reset at quantity 2 or more | may re-check any line |
-| Free lines | bumps added as ordinary lines | treats every `isUpsell` line as a free gift (Spark 1.6.0); add bumps without `isUpsell` |
+| Free lines | bumps added as ordinary lines | presents every `isUpsell` line as a gift (Spark 1.6.0), while a matching Offer in the dashboard is what zeroes the price; add bumps without `isUpsell` |
 | Reward goals | per-store order (gift first or shipping first), often per currency | one default order and pair of thresholds |
 | Empty or gift-only footer | `pointer-events: none`, still keyboard-reachable | inert |
 | Closed drawer with lines | may stay Tab-reachable | inert |

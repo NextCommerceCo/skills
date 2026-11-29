@@ -157,7 +157,9 @@ def classify(root: Path, files: list[str], texts: dict[str, str], warnings: list
     elif intro:
         family, reasons = "intro-derived", intro
     else:
-        family, reasons = "custom", ["no Spark or Intro Bootstrap markers found"]
+        family = "custom"
+        reasons = ([f"one Spark marker is not enough to classify as Spark: {spark[0]}"] if spark
+                   else ["no Spark or Intro Bootstrap markers found"])
     return {
         "family": family,
         "reasons": reasons,
@@ -384,8 +386,9 @@ def build(source: Path, spark: Path) -> dict:
     for label, root, need in (("--source", source, ("templates", "layouts")), ("--spark", spark, ("templates", "locales"))):
         if not root.is_dir():
             raise InputError(f"{label} {root} is not a folder")
-        if not any((root / n).is_dir() for n in need):
-            raise InputError(f"{label} {root} has none of: {', '.join(need)}")
+        check = all if label == "--spark" else any
+        if not check((root / n).is_dir() for n in need):
+            raise InputError(f"{label} {root} needs {'all' if check is all else 'one'} of: {', '.join(need)}")
     warnings: list[str] = []
     files = theme_files(source)
     texts = dtl_texts(source, files)

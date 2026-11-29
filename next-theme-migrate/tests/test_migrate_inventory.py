@@ -140,6 +140,23 @@ class ClassificationTest(unittest.TestCase):
             self.assertEqual(inv["classification"]["family"], "custom")
             self.assertEqual(inv["checkout"]["files"], [])
 
+    def test_one_spark_marker_is_named_in_the_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "theme"
+            (src / "templates").mkdir(parents=True)
+            (src / "templates" / "index.html").write_text("<spark-hero></spark-hero>\n")
+            c = inventory.build(src, SPARK)["classification"]
+            self.assertEqual(c["family"], "custom")
+            self.assertIn("one Spark marker", c["reasons"][0])
+
+    def test_spark_checkout_without_locales_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spark = Path(tmp) / "spark"
+            shutil.copytree(SPARK, spark)
+            shutil.rmtree(spark / "locales")
+            with self.assertRaises(inventory.InputError):
+                inventory.build(INTRO, spark)
+
 
 class CliTest(unittest.TestCase):
     def run_cli(self, *args):
