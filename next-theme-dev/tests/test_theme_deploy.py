@@ -228,6 +228,22 @@ class ThemeDeployTest(unittest.TestCase):
         self.assertNotIn("files were pushed", out)
         self.assertEqual(self.ledger()[-1]["status"], "push-failed")
 
+    def test_dropped_upload_is_push_failed(self):
+        self.env["FAKE_NTK_PUSH_DROP"] = "1"
+        rc, out = self.run_tool("push", "--theme-id", "42", "--yes")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("push FAILED: ntk exit 0, accepted 2 of 3 files", out)
+        self.assertEqual(self.ledger()[-1]["status"], "push-failed")
+
+    def test_bad_ledger_line_is_refused_not_a_traceback(self):
+        self.assertEqual(self.run_tool("push", "--theme-id", "42", "--yes")[0], 0)
+        path = self.repo / ".theme-deploy" / "ledger.jsonl"
+        path.write_text(path.read_text() + "<<<<<<< HEAD\n")
+        rc, out = self.run_tool("status")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("ledger.jsonl:2 is not a ledger entry", out)
+        self.assertNotIn("Traceback", out)
+
     def test_status_lists_ledger(self):
         self.run_tool("push", "--theme-id", "42", "--yes")
         rc, out = self.run_tool("status")

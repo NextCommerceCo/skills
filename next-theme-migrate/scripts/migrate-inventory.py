@@ -271,7 +271,7 @@ def locales(source: Path, spark: Path, texts: dict[str, str], warnings: list[str
                 dynamic += 1
     spark_files = locale_keys(spark, warnings)
     source_files = locale_keys(source, warnings)
-    default = next((n for n in source_files if n.endswith(".default.json")), next(iter(source_files), None))
+    default = next((n for n in source_files if n.endswith(".default.json")), None)
     missing_spark = {k: sorted(n for n, keys in spark_files.items() if not has_key(keys, k)) for k in sorted(used)}
     return {
         "keys_used": len(used),
@@ -279,6 +279,7 @@ def locales(source: Path, spark: Path, texts: dict[str, str], warnings: list[str
         "source_locale_files": sorted(source_files),
         "spark_locale_files": sorted(spark_files),
         "missing_in_spark": {k: v for k, v in missing_spark.items() if v},
+        "source_default_file": default,
         "missing_in_source_default": sorted(k for k in used if default and not has_key(source_files[default], k)),
         "note": "Every key the fork uses must exist in every locale file. Keys missing from the source's own "
                 "default file are lookups the live theme already makes without a value.",
@@ -318,7 +319,7 @@ def hosts_in(text: str) -> set[str]:
     return {h.lower() for h in URL_RE.findall(text)} - IGNORED_HOSTS
 
 
-def third_party(texts: dict[str, str], custom_js: dict[str, str]) -> dict:
+def third_party(texts: dict[str, str], custom_js: dict[str, str], styles: dict[str, str]) -> dict:
     scripts: dict[str, set[str]] = {}
     other: dict[str, set[str]] = {}
     pixels: dict[str, set[str]] = {}
@@ -331,6 +332,9 @@ def third_party(texts: dict[str, str], custom_js: dict[str, str]) -> dict:
         for h in in_scripts:
             scripts.setdefault(h, set()).add(f)
         for h in hosts_in(SCRIPT_BLOCK_RE.sub(" ", text)) - in_scripts:
+            other.setdefault(h, set()).add(f)
+    for f, text in styles.items():
+        for h in hosts_in(text):
             other.setdefault(h, set()).add(f)
     for f, text in {**texts, **custom_js}.items():
         for name, pattern in PIXEL_SIGNATURES.items():
@@ -416,7 +420,8 @@ def build(source: Path, spark: Path) -> dict:
         "settings": settings(source, spark, warnings),
         "locales": locales(source, spark, texts, warnings),
         "assets": inventory_assets,
-        "third_party": third_party(texts, custom_js),
+        "third_party": third_party(texts, custom_js, {f: read(source / f) for f in files
+                                                      if f.endswith((".css", ".scss"))}),
         "tags": tags(texts, spark_texts),
         "behaviours": behaviours(texts, files, custom_js),
         "warnings": warnings,
@@ -462,7 +467,11 @@ def brief(inv: dict) -> str:
     every = len(loc["spark_locale_files"])
     out += capped([f"{k} (missing in " + ("every file" if len(v) == every else ", ".join(v)) + ")"
                    for k, v in loc["missing_in_spark"].items()])
-    out += ["", "Used by the source but missing from its own default locale file:", ""] + capped(loc["missing_in_source_default"])
+    if loc["source_default_file"]:
+        out += ["", f"Used by the source but missing from its own default locale file ({loc['source_default_file']}):", ""]
+        out += capped(loc["missing_in_source_default"])
+    else:
+        out += ["", "The source has no `*.default.json` locale file; check its default language by hand."]
     out += ["", "## Theme code", "", "| File | Bytes | Treatment |", "|---|---|---|"]
     out += [f"| `{a['file']}` | {a['bytes']} | {a['treatment']} |" for a in inv["assets"]["code"]] or ["| none | | |"]
     out += ["", f"Images: {inv['assets']['images']['count']}; fonts: {inv['assets']['fonts']['count']}.", "",

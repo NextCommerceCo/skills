@@ -2,8 +2,9 @@
 
 Behaviors a theme must be designed for. Each row gives the rule and the check
 that proves it. Rows marked *observed* were seen on one store; run the check
-before relying on them. ntk paths, `checkout/` and single-file pulls are in
-SKILL.md ("Directory Structure", "Known Gotchas").
+before relying on them. ntk paths and `checkout/` are in SKILL.md ("Directory
+Structure", "Known Gotchas"); single-file pulls are in "Preamble — Environment
+Check".
 
 ## Theme files and readback
 

@@ -309,7 +309,8 @@ the Figma file for a token value when the manifest is present.
 - `theme-setting` -> create a `configs/settings_schema.json` field whose `name`
   is `setting_id`. Derive its `type` from the token type: `color` becomes
   `color`, `font-family` becomes `text`, and every other type becomes `select`
-  when the id is an existing Spark select or `text` otherwise. Set `default`
+  when the id is an existing Spark select or `text` otherwise. Give every new
+  `text` field an explicit `max_length` (see `references/platform-behaviors.md`). Set `default`
   to `setting_value` when present, otherwise `value`, and seed the same value
   in `configs/settings_data.json`. For a NEW setting id, add a `layouts/base.html`
   `:root` line using exactly
@@ -1366,7 +1367,7 @@ active-theme change, use the complete evidence ladder in
       { "name": "primary_color", "type": "color", "label": "Primary Color", "default": "#1E293B" }
     ],
     "Typography": [
-      { "name": "body_font", "type": "text", "label": "Body Font Family", "default": "system-ui, sans-serif" }
+      { "name": "body_font", "type": "text", "label": "Body Font Family", "default": "system-ui, sans-serif", "max_length": 100 }
     ]
   }
 }
@@ -1765,7 +1766,7 @@ Side carts are one of the most common theme customization requests. Start by ide
 {
   "Side Cart": {
     "General": [
-      { "name": "cart_header_title", "type": "text", "label": "Cart Title", "default": "Your Cart" },
+      { "name": "cart_header_title", "type": "text", "label": "Cart Title", "default": "Your Cart", "max_length": 100 },
       { "name": "sidecart_open_on_add", "type": "checkbox", "label": "Open Cart After Add", "default": true }
     ],
     "Rewards Progress": [
@@ -1773,13 +1774,13 @@ Side carts are one of the most common theme customization requests. Start by ide
       { "name": "usd_goal_1", "type": "number", "label": "Free Shipping Threshold", "default": 50 },
       { "name": "usd_goal_2", "type": "number", "label": "Free Gift Threshold", "default": 100 },
       { "name": "gift_product", "type": "product", "label": "Free Gift Product" },
-      { "name": "step_1_message", "type": "text", "label": "Shipping Message", "default": "You are {amount} away from FREE shipping" },
-      { "name": "step_2_message", "type": "text", "label": "Gift Message", "default": "You are {amount} away from a FREE gift!" },
-      { "name": "final_step_message", "type": "text", "label": "Complete Message", "default": "You unlocked free shipping and a free gift!" }
+      { "name": "step_1_message", "type": "text", "label": "Shipping Message", "default": "You are {amount} away from FREE shipping", "max_length": 100 },
+      { "name": "step_2_message", "type": "text", "label": "Gift Message", "default": "You are {amount} away from a FREE gift!", "max_length": 100 },
+      { "name": "final_step_message", "type": "text", "label": "Complete Message", "default": "You unlocked free shipping and a free gift!", "max_length": 100 }
     ],
     "Suggested Products": [
       { "name": "enable_upsells", "type": "checkbox", "label": "Enable Suggested Products", "default": true },
-      { "name": "upsell_section_title", "type": "text", "label": "Section Title", "default": "You may also like" },
+      { "name": "upsell_section_title", "type": "text", "label": "Section Title", "default": "You may also like", "max_length": 100 },
       { "name": "upsell_product_1", "type": "product", "label": "Product 1" },
       { "name": "upsell_product_2", "type": "product", "label": "Product 2" },
       { "name": "upsell_product_3", "type": "product", "label": "Product 3" }

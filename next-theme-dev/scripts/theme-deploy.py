@@ -106,7 +106,18 @@ def load_settings(args) -> dict:
 def read_ledger(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    entries = []
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            raise Refused(f"{path}:{n} is not a ledger entry (merge conflict or truncated write?); fix the line")
+        if not isinstance(entry, dict) or not {"store", "theme_id", "status", "commit"} <= entry.keys():
+            raise Refused(f"{path}:{n} is missing store, theme_id, status or commit; fix the line")
+        entries.append(entry)
+    return entries
 
 
 def last_ok(entries: list[dict], store: str, theme_id: str) -> dict | None:
@@ -199,7 +210,9 @@ def readback(s: dict, theme_id: str, commit: str, export_dir: Path, include_sett
             print(f"    {f}")
     if not include_settings:
         print(f"  {SETTINGS_DATA} not compared (merchant state)")
-    if not ok:
+    if rc != 0:
+        print("  ntk pull failed; nothing was compared. Fix the pull and run readback again")
+    elif not ok:
         print("  theme differs from the ledger base; re-run push with --full")
     return ok
 

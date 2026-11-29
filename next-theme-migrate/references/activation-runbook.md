@@ -33,8 +33,10 @@ file by file with what should be there.
    - Overlay only the keys the settings map adds or renames.
    - Diff against the old theme's file: every `uploads/` path, menu and
      product id still matches, and every referenced product is still public.
-   - Push it to the new theme alone through the push guard's settings flag,
-     with the owner's yes. Read back.
+   - Copy the rebuilt file into the repo as `configs/settings_data.json` and
+     commit it alone; the guard pushes committed files only. Push that commit
+     to the new theme with `--include-settings-data`, with the owner's yes,
+     and read back with the same flag.
 5. **Store-level items no theme carries.** The owner confirms the store's
    checkout design in the dashboard is the intended one. List store pages the
    new theme links to that do not exist yet, and decide each.

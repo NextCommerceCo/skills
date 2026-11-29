@@ -38,9 +38,10 @@ not do; a differential row cannot.
 - Pin every choice that could change a verdict: viewport, how an item is
   added, quantities, network delay, scroll offsets, press timings. Give every
   fixture field one stated value. Name pages by path, not by description.
-- Add a self-check (live against live) and negative controls: a build without
-  `{% pixels %}`, swapped reward goals, a bump added as `isUpsell`. Each must
-  FAIL for its intended reason. Negative-control pushes need the owner's yes.
+- Add a self-check: live against live must report no differences, or every
+  row is suspect. Add negative controls (a build without `{% pixels %}`,
+  swapped reward goals, a bump added as `isUpsell`); each must FAIL for its
+  intended reason. Negative-control pushes need the owner's yes.
 - Arm the in-page recorder before page scripts run (a before-load init script
   in a headless browser), behind a proxy that blocks analytics hosts.
 - Assert event fields at exact paths taken from recordings, with a stated rule
@@ -49,8 +50,9 @@ not do; a differential row cannot.
   visible instance. Parse numbers locale-aware (some locales write a decimal
   comma).
 - Stimuli the preview cannot produce (a currency the store does not sell, an
-  exact-boundary basket, a redeemable discount, page-cache behaviour) become
-  repo unit tests with stated fixtures.
+  exact-boundary basket, a redeemable discount) become repo unit tests with
+  stated fixtures. Page-cache behaviour is checked after publishing, by
+  fetching served pages once the cache has turned over.
 
 ## Instrument failure modes
 

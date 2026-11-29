@@ -164,8 +164,9 @@ Layout, header, footer, menus, tokens and fonts first, then:
   schema never uses). Extend the gate in the fork, note it as an upstream
   candidate, and keep the source type.
   Keep a settings map: source id, fork id, Spark overlap.
-  The repo's `settings_data.json` is a seed for the preview only. It never goes
-  to the live theme, and activation rebuilds it from a fresh live pull.
+  The repo's `settings_data.json` is a seed for the preview only. Activation
+  replaces it with a file rebuilt from a fresh live pull, commits that, and
+  pushes it to the new theme before publishing.
 - **External assets.** Confirm each host under "Other external hosts" in the
   brief loads on the live theme. A 4xx or browser-blocked stylesheet, font or
   media file is a live-theme defect for the owner to rule on under the porting

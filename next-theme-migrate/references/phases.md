@@ -36,7 +36,8 @@ setting it replaces, shadows or falls back to, and where it renders. Rules:
 
 ## Shell
 
-- Spark's cart loader and theme contract need an element with
+- Spark's cart loader (`assets/js/spark-cart-loader.js`) and theme contract
+  (`theme-contract.json`, `must_contain: id="cart-badge"`) need an element with
   `id="cart-badge"`. A header with no visible count can keep the contract with
   an inert `<template id="cart-badge"></template>`.
 - Spark disables decrease at quantity 1. A check that presses decrease at 1
