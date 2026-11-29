@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="{{ 'main.css'|asset_url }}">
+  <script>
+    fbq('init', 'FIXTURE_PIXEL');
+  </script>
+  {% app_hook 'global_header' %}
+</head>
+<body>
+  {% include 'partials/side_cart.html' %}
+  {% block content %}{% endblock content %}
+  {% include 'partials/footer.html' %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="{{ 'js/theme-bundle.min.js'|asset_url }}"></script>
+  <script src="{{ 'js/custom.js'|asset_url }}"></script>
+  {% core_js %}
+  {% app_hook 'global_footer' %}
+</body>
+</html>

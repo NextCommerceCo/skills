@@ -1,0 +1,12 @@
+{
+  "Style": {"Colors": [
+    {"name": "body_bg_color", "label": "Body background", "type": "color", "default": "#ffffff"},
+    {"name": "font_body", "label": "Body font", "type": "font", "default": "system"}
+  ]},
+  "Footer": {"Payments": [
+    {"name": "pay_icons", "label": "Payment icons", "type": "multi_select", "default": []}
+  ]},
+  "Side Cart": {"Behaviour": [
+    {"name": "sidecart_open_on_add", "label": "Open on add", "type": "checkbox", "default": true}
+  ]}
+}

@@ -1,6 +1,6 @@
 ---
 name: next-theme-dev
-version: 1.16.0
+version: 1.17.0
 description: |
   Next Commerce theme development for Spark, Intro Bootstrap, and custom
   storefront themes. Use when building, modifying, or debugging themes with
@@ -100,8 +100,11 @@ python3 --version 2>/dev/null || python --version 2>/dev/null || echo "Python no
 Use the public Theme Kit guide for connection setup and command behavior:
 `https://developers.nextcommerce.com/docs/storefront/themes/theme-kit`.
 
-The CLI guidance in this skill targets NEXT Theme Kit 1.2.0. Its released
-commands are `init`, `list`, `checkout`, `pull`, `push`, `watch`, and `sass`.
+The CLI guidance in this skill was checked against NEXT Theme Kit 1.3.0. Its
+released commands are `init`, `list`, `checkout`, `pull`, `push`, `watch`, and
+`sass`. 1.3.0 waits 0.4 s before every request and makes up to three attempts
+when a request is throttled (429 "throttled"), times out, or loses its
+connection. Each attempt times out after 30 s.
 Identify the active CLI from the resolved executable and the version line it
 emits. Do not infer its version from a different Python interpreter's package
 metadata: pipx, uv, and system Python can each contain separate installations.
@@ -163,7 +166,7 @@ When `--apikey` is used, `ntk init` and `ntk checkout` save the key in
 the key still lives unencrypted on disk — gitignoring `config.yml` only keeps
 it out of source control, not out of disk snapshots, editor backups, or sync
 clients. Use `NTK_APIKEY` in CI and other ephemeral environments because
-Theme Kit 1.2.0 does not save an environment-supplied key. The environment value takes precedence over both
+Theme Kit 1.3.0 does not save an environment-supplied key. The environment value takes precedence over both
 `--apikey` and the value in `config.yml`. Ensure `config.yml` is gitignored
 before running either command, and never commit or share it.
 
@@ -174,6 +177,12 @@ store, and theme ID as one deployment target when requesting approval.
 `ntk pull` downloads the same theme files without writing `config.yml`. Use
 `checkout` for initial connection and `pull` for later downloads that must not
 change the saved connection settings.
+
+Pull the whole theme, into a scratch directory when the checkout must not
+change. `ntk pull <file>` fails on 1.3.0: the templates endpoint ignores the
+`?name=` filter and returns the full list, which the single-file path cannot
+read. A pull can also download `checkout/` files that push never uploads (see
+"Directory Structure").
 
 ---
 
@@ -478,7 +487,7 @@ theme.
 The new theme is not active and does not affect the live storefront unless
 someone activates it in the dashboard. Do not activate it during development.
 
-Theme Kit 1.2.0 writes human-readable output. For automation, save and inspect
+Theme Kit 1.3.0 writes human-readable output. For automation, save and inspect
 the complete output as well as the exit code. Invalid credentials, missing
 resources, persistent connection or throttle failures, and a failed push exit
 non-zero. Other server responses are not guaranteed to do so, so a zero exit
@@ -513,7 +522,11 @@ Run the selected theme's own build and verification pipeline before uploading.
 For Spark, use the standalone Tailwind CLI through its Make targets: run
 `make install-tailwind` when needed, then `make verify-theme` (the complete
 pre-upload check; fall back to `make build` or `make css` plus `make css-check`
-if the target is absent). For Intro Bootstrap, preserve its `sass/main.scss` to
+if the target is absent). Its `test` step uses plain `python3`, so
+Django-gated tests skip silently where that interpreter lacks Django 4.2; run
+the gate under a Django 4.2 interpreter and check the skip count (the Spark
+gates row in `references/platform-behaviors.md` lists what CI adds). For
+Intro Bootstrap, preserve its `sass/main.scss` to
 `assets/main.css` path and use `ntk watch` for local Sass compilation only after
 the live-mutation approval gate; watch also pushes. The `ntk` CLI has no
 CSS-build subcommand beyond `sass`.
@@ -537,7 +550,7 @@ This first reviewed baseline is the exception to the changed-files-only rule.
 For later uploads, follow "ntk Push: Only Changed Files". The approval gate
 applies to every push, including this non-active theme. `settings_data.json` is
 saved Theme Editor state; seed it only as a deliberate, separately called-out
-store-state change. Theme Kit 1.2.0 stops a push on the first failed upload and
+store-state change. Theme Kit 1.3.0 stops a push on the first failed upload and
 exits non-zero, but it does not report per-file results or the files it did not
 attempt. Keep the reviewed file list, read the complete output, and verify the
 remote result before treating a multi-file upload as complete.
@@ -580,7 +593,7 @@ Never commit or share `config.yml`.
 For named environments and target confirmation, follow the connection setup in
 the preamble.
 
-The complete Theme Kit 1.2.0 command set is `init`, `list`, `checkout`, `pull`,
+The complete Theme Kit 1.3.0 command set is `init`, `list`, `checkout`, `pull`,
 `push`, `watch`, and `sass`. There is no `tailwind` subcommand. Run the theme's
 own local tests and build checks before upload, then verify the rendered route
 on the preview domain.
@@ -596,19 +609,27 @@ Every Next Commerce theme follows this structure:
 ```
 theme/
 ├── assets/          # CSS, JS, images, fonts (served via CDN)
-├── checkout/        # Optional/legacy checkout overrides if the theme uses them
 ├── configs/
 │   ├── settings_schema.json   # Theme editor field definitions
 │   └── settings_data.json     # Stored setting values
 ├── layouts/
 │   └── base.html    # Main layout (all pages extend this)
-├── locales/         # Translation JSON files (en.json, fr.json, etc.)
+├── locales/         # Translation JSON files (en.default.json is the default; fr.json, etc.)
 ├── partials/        # Reusable template fragments
 ├── sass/ or css/    # Source stylesheets (sass/ for SCSS, css/ for Tailwind)
 └── templates/       # Page templates (index.html, catalogue/, blog/, etc.)
 ```
 
-Spark does not ship checkout templates. Checkout is platform-managed, and Spark owns the storefront cart plus the handoff to `/checkout/`.
+Checkout is not part of a theme. Checkout designs are store-global and set in
+the dashboard. `ntk push` and `ntk watch` skip `checkout/` without an error,
+and the Admin API rejects it. `ntk pull` of an older theme can still download
+a `checkout/` file; treat it as a record only and check checkout on the served
+`/checkout/` page. Spark owns the storefront cart plus the handoff to
+`/checkout/`.
+
+Design for the platform and Spark behaviors in
+`references/platform-behaviors.md` (locale lookups, cart answers, settings
+caps, readback, Spark gates and built-ins); each row has its check.
 
 ### Identify the Theme Family First
 
@@ -631,7 +652,8 @@ Never recommend replacing a working Intro Bootstrap runtime -- including its
 jQuery lifecycle, SCSS pipeline, and GraphQL fetch client -- with Spark's Web
 Components or Tailwind stack merely because Spark is newer. A theme-family
 migration is a separate, owner-approved project, not a byproduct of a design or
-maintenance task.
+maintenance task. With the owner's approval, move a NEXT store from an Intro
+Bootstrap or custom theme to Spark with the sibling skill `next-theme-migrate`.
 
 Before attributing a defect to Spark or Intro Bootstrap, compare the exact
 selector, template, asset, or line-ending behavior with the current upstream
@@ -698,6 +720,8 @@ Bundled references in this skill:
 |-------|-----------|
 | Geometry assertion, copy lint, post-push readback, frozen-surface tests | `references/geometry-and-readback-gates.md` |
 | Live-site design handoff package format, scaffolder, and validator | `references/design-handoff-format.md` |
+| Platform and Spark behaviors to design for, each with its check | `references/platform-behaviors.md` |
+| Optional git-based deploy workflow (`scripts/theme-deploy.py`) | `references/git-theme-workflow.md` |
 | Active-theme publish evidence ladder | `references/active-theme-publish-and-qa.md` |
 | Intro Bootstrap preservation contract | `references/intro-preservation-contract.md` |
 
@@ -800,14 +824,38 @@ Before editing any file on an existing store theme, and again before any
 # Pull the remote theme into a fresh scratch directory, not over the checkout.
 # Fail fast: a partial pull would make every remote file look like drift and
 # could then copy truncated files over the checkout.
-rm -rf /tmp/theme-remote && mkdir -p /tmp/theme-remote && cp config.yml /tmp/theme-remote/
-(cd /tmp/theme-remote && ntk pull) || { echo "ntk pull failed; aborting sync gate" >&2; exit 1; }
+# The copied config.yml holds the API key: delete it as soon as the pull ends.
+remote="$(mktemp -d)" && cp config.yml "$remote/"
+(cd "$remote" && ntk pull); rc=$?; rm -f "$remote/config.yml"
+[ "$rc" -eq 0 ] || { echo "ntk pull failed; aborting sync gate" >&2; exit 1; }
 
-# Only after a verified pull: diff remote against local. Anything listed is drift.
-diff -rq --exclude=config.yml /tmp/theme-remote .
+# Only after a verified pull: compare remote against local theme paths. The
+# store strips a file's final newline on readback, so drop at most one trailing
+# "\n" from each side before comparing. Anything printed is drift.
+python3 - "$remote" . <<'PY'
+import os, sys
+DIRS = ("assets", "configs", "layouts", "locales", "partials", "sass", "templates", "checkout")
+def files(root):
+    out = set()
+    for top in DIRS:
+        for d, _, names in os.walk(os.path.join(root, top)):
+            out.update(os.path.relpath(os.path.join(d, n), root) for n in names)
+    return out
+def body(path):
+    data = open(path, "rb").read()
+    return data[:-1] if data.endswith(b"\n") else data
+remote, local = sys.argv[1], sys.argv[2]
+r, l = files(remote), files(local)
+for p in sorted(r - l): print("only remote:", p)
+for p in sorted(l - r): print("only local: ", p)
+for p in sorted(r & l):
+    if body(os.path.join(remote, p)) != body(os.path.join(local, p)): print("differs:    ", p)
+PY
 ```
 
-Read the complete `ntk pull` output as well as the exit code. Theme Kit 1.2.0
+A remote-only `checkout/` file is dashboard-owned and is not drift to push.
+
+Read the complete `ntk pull` output as well as the exit code. Theme Kit 1.3.0
 prints the file count it is pulling; if that count or the progress bar looks
 short, treat the pull as failed and rerun it before diffing.
 
@@ -816,7 +864,7 @@ Resolve every drifted file before touching it:
 - **Remote is newer:** copy the remote file into the checkout and continue
   from that version. This is the usual case.
 - **Files only in the local checkout, or local edits the store lacks:** stop
-  and confirm with the operator which side wins before editing. `diff -rq` is a
+  and confirm with the operator which side wins before editing. The compare is a
   filesystem comparison and knows nothing about git state, so a clean
   `git status` does not clear this case. Do not merge silently.
 - **Line endings only:** `diff` after `tr -d '\r'` on both sides. If they
@@ -871,6 +919,12 @@ Be especially careful with `configs/settings_data.json`: it is the store's saved
 ```
 
 Push `settings_data.json` only when the task explicitly requires updating current saved values, and call that out in the summary.
+
+When the theme lives in git, an optional workflow is in
+`references/git-theme-workflow.md` with `scripts/theme-deploy.py`: it exports a
+commit, pushes only files changed since the commit recorded for that theme,
+refuses protected theme ids, reads back and compares, and appends to a deploy
+ledger. The approval gate still applies to each run.
 
 ### jQuery Before core_js (Intro Bootstrap / jQuery Themes)
 
@@ -933,11 +987,12 @@ until the exact behavior is confirmed in that starter and version.
 | **Shared** | **Settings schema shape** | `settings_schema.json` is top-level section -> group -> array of setting objects. Do not use ad hoc object maps for new public examples |
 | **Shared** | **Theme-family attribution** | Confirm the exact behavior in the current upstream starter and version before calling a merchant-theme issue a Spark or Intro Bootstrap defect |
 | **Shared** | **CRLF line endings** | Theme files may use CRLF endings. Byte-exact text edits can then fail confusingly; detect line endings first and preserve or normalize them deliberately |
-| **Shared** | **Stale local checkout** | The store is the source of truth, not the checkout. Merchants and teammates change files on the store without pulling locally. Pull into scratch and `diff -rq` before every edit and push; a push of a stale file silently overwrites their work (see "Sync Before Editing") |
+| **Shared** | **Stale local checkout** | The store is the source of truth, not the checkout. Merchants and teammates change files on the store without pulling locally. Pull into scratch and compare before every edit and push; a push of a stale file silently overwrites their work (see "Sync Before Editing") |
 | **Shared** | **manifest.json can't be pushed** | ntk excludes `manifest.json` from push/watch. Version is set at `ntk init` only |
 | **Shared** | **Preview URL** | `https://<store-subdomain>.29next.store/?preview_theme=<theme_id>` is the canonical URL for testing unpublished theme changes |
 | **Shared** | **Preview session pinning** | Visiting `?preview_theme=<theme_id>` pins that browser session with a cookie. Use the preview indicator's **Exit preview** action or visit `/?deactivate-theme=true`; a plain URL does not exit preview |
-| **Shared** | **ntk accepted directories** | Only these are recognized: assets, checkout, configs, layouts, partials, templates, locales, sass. Files outside these are silently ignored |
+| **Shared** | **ntk accepted directories** | Push and watch upload only assets, configs, layouts, locales, partials, templates, and sass (`.scss` only), with the extensions under "Supported File Types". Anything else, including `checkout/`, `manifest.json`, and root files, is dropped without an error; the printed upload count is the only signal |
+| **Shared** | **Push never deletes** | `ntk push` uploads named files one by one, stops at the first failure, and never deletes remote files. Only `ntk watch` deletes (when a local file is removed). A file removed locally stays on the theme until deleted another way; read back after every push |
 | **Shared** | **Asset path mapping** | A local file like `assets/img/merchant/hero.jpg` is uploaded as `assets/img/merchant/hero.jpg`, but templates reference it without the `assets/` prefix: `{{ 'img/merchant/hero.jpg'|asset_url }}` |
 | **Shared** | **No relative `url()` to assets inside stylesheets** | `.css` and `.js` are stored in the store database and served through the application (CloudFront host); every other asset is served from a shared S3 bucket on a different host, and S3 renames re-uploaded files. A relative `url('fonts/x.woff2')` inside `assets/main.css` therefore requests the wrong host and returns an empty HTTP 200, not a 404: the font never decodes and no request fails. Reference fonts, background images, masks, and cursors from a template with `{{ 'fonts/x.woff2'|asset_url }}` (e.g. an inline `<style>` in `layouts/base.html`), never from a relative or hard-coded CDN URL. See the Assets note at `https://developers.nextcommerce.com/docs/storefront/themes#assets` |
 | **Shared** | **Figma export overlays** | Figma frames often include labels, badges, card UI, shadows, or text that the theme also renders. Inspect the node tree before export; export the clean underlying image/fill when the overlay is theme UI |
@@ -1620,6 +1675,11 @@ Menus support up to 3 levels of nesting. Read the objects reference for all `ite
 3. With variables: `{% t "cart.item_count" with count=cart.num_items %}`
 4. Push all changed locale files
 
+Every looked-up key must exist in every locale file. A lookup of an absent
+key switches the rest of the response to the default language; an
+empty-valued key is safe. Give computed keys an empty value in every file. In
+Spark, all locale files must share `locales/en.default.json`'s key shape.
+
 ### Cart and User State (Client-Side State Required)
 
 Because of full-page caching, cart and user state must be resolved client-side;
@@ -1652,10 +1712,15 @@ fetch('/api/graphql/', {
         'X-CSRFToken': getCookie('csrftoken')
     },
     body: JSON.stringify({
-        query: `{ cart { totalQuantity totalAmount { amount currency } } }`
+        query: 'query GetCart($id: ID!) { cart(id: $id) { id currency numItems totalExclTax } }',
+        variables: { id: cartId } // the stored cart id; see "Cart persistence" below
     })
 })
 ```
+
+These are the field names Spark's `assets/js/spark-cart.js` uses. An empty
+cart answers `currency: null`; see `references/platform-behaviors.md` for that
+and the other cart answers a client must accept.
 
 Do not force that transport example onto an existing family client. Intro
 Bootstrap's side cart uses the endpoint injected by `partials/side_cart.html`
@@ -1815,7 +1880,9 @@ make release            # Compile, run sass-compat, and stage assets/main.css
 ```
 
 `ntk watch` does not compile Tailwind or run `sass-compat.py`. Spark's
-`make dev` target runs the Tailwind watcher and `ntk watch` together.
+`make dev` target runs the Tailwind watcher and `ntk watch` together, and
+`make push` runs `ntk push assets/main.css`. Both are live mutations: the
+"Live Theme Mutation Approval Gate" applies to them as to the bare commands.
 
 For custom Tailwind themes, use one of these setups:
 
@@ -1931,7 +1998,8 @@ Avoid dynamic Tailwind classes in DTL templates. Tailwind only emits classes it 
 |-------|-------|-----|
 | `401 Unauthorized` | Bad API key or expired | Create or update the OAuth app in Storefront admin under Settings > API Access |
 | `404 Not Found` | Wrong theme_id or store URL | Run `ntk list` to verify, check `config.yml` |
-| `File not in valid path` | File outside recognized theme directories | Check file is in assets/, configs/, layouts/, locales/, partials/, sass/, templates/, or an optional checkout/ directory |
+| Printed `Uploading N files` is lower than the files named | A named path is outside the accepted patterns (`checkout/`, `manifest.json`, a root file, an unlisted extension). ntk drops it without an error | Move the file under an accepted directory. Checkout designs are set in the dashboard, not pushed |
+| `MissingSchema: Invalid URL '/api/admin/themes/'` | `store` is a bare domain | Use the full `https://<store-subdomain>.29next.store` URL |
 | `Connection refused` | Store URL wrong or store offline | Verify `store` value in config.yml uses the `.29next.store` domain |
 
 ### Template Syntax Errors
@@ -1977,7 +2045,7 @@ ntk recognizes these extensions:
 - **Scripts:** `.js`
 - **Media:** `.woff2`, `.gif`, `.ico`, `.png`, `.jpg`, `.jpeg`, `.svg`, `.eot`, `.ttf`, `.woff`, `.webp`, `.mp4`, `.webm`, `.mp3`, `.pdf`
 
-Theme Kit 1.2.0 ignores files outside its accepted path and extension patterns
+Theme Kit 1.3.0 ignores files outside its accepted path and extension patterns
 when `ntk push` builds the upload list. It does not validate those files or
 report per-file status, so review the printed upload count and verify the
 remote result.

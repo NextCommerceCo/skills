@@ -92,7 +92,7 @@
     {
       "id": "next-theme-dev",
       "name": "Theme Development",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "path": "next-theme-dev/SKILL.md",
       "domain": "storefronts",
       "description": "Build, modify, and debug Next Commerce storefront themes: Spark, Intro Bootstrap, Theme Settings, ntk CLI, DTL templates, storefront GraphQL, and builds from Figma or live-site handoff packages.",
@@ -104,6 +104,10 @@
         {
           "id": "next-theme-design",
           "relationship": "Linked skill, installed together: turns a live site or its HTML into a handoff package in the format this skill owns and validates"
+        },
+        {
+          "id": "next-theme-migrate",
+          "relationship": "Sibling skill: moves a NEXT store from an Intro Bootstrap or custom theme to Spark, using this skill's git workflow, theme-deploy.py and platform behaviors reference"
         }
       ],
       "triggers": [
@@ -131,6 +135,53 @@
         "requires_approval": true,
         "network": "next-storefront-theme-api",
         "notes": "ntk push/watch mutate the selected remote theme and are approval-gated; active-theme pushes also require a bounded file manifest, rollback source, upload-count check, and served-revision verification. Deleting a recognized local file during watch deletes it from the store."
+      }
+    },
+    {
+      "id": "next-theme-migrate",
+      "name": "Theme Migration to Spark",
+      "version": "0.1.0",
+      "path": "next-theme-migrate/SKILL.md",
+      "domain": "storefronts",
+      "description": "Move a NEXT store from an Intro Bootstrap or custom theme to Spark: inventory the live theme, fork Spark behind a push guard, prove the rebuild against the live theme, and activate with rollback.",
+      "related_skills": [
+        {
+          "id": "next-theme-dev",
+          "relationship": "Required: builds, gates, and uploads the fork; owns the optional git workflow, theme-deploy.py push guard, platform behaviors reference, and handoff package format this skill uses"
+        },
+        {
+          "id": "next-theme-design",
+          "relationship": "Required: captures the live theme's pages at three widths as the visual source and records declared differences"
+        },
+        {
+          "id": "next-theme-figma",
+          "relationship": "Installed with the theme skills: holds the Spark section roster used when mapping live sections"
+        }
+      ],
+      "triggers": [
+        "migrate this store to Spark",
+        "Intro Bootstrap to Spark",
+        "custom theme to Spark",
+        "replace the live theme with a Spark fork",
+        "theme migration inventory",
+        "core_js to pixels",
+        "theme cutover and rollback",
+        "plan the theme activation"
+      ],
+      "prerequisites": [
+        "Python 3.10 or newer (standard library only)",
+        "A pull of the store's live theme and a clone of NextCommerceCo/spark at the fork commit",
+        "A Next Commerce theme API key (themes:read, themes:write) handled as next-theme-dev describes",
+        "A headless browser tool for captures and checks; the skill does not bundle browser automation",
+        "The store owner's approval for pushes, settings writes, and activation",
+        "next-theme-dev, next-theme-design, and next-theme-figma installed alongside"
+      ],
+      "safety": {
+        "mutates_remote": true,
+        "writes_local": true,
+        "requires_approval": true,
+        "network": "next-storefront-theme-api",
+        "notes": "The inventory script is offline and never reads config.yml. Store writes go only to a new unpublished theme through next-theme-dev's push guard, with every pre-existing theme protected. Settings writes and activation need the owner's explicit approval; the owner publishes in the dashboard. Checkout is never pushed. Browser checks block analytics hosts and place no orders."
       }
     },
     {

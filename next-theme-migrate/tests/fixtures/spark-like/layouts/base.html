@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+<head>
+  {% block head_app_hooks %}{% app_hook 'global_header' %}{% endblock head_app_hooks %}
+</head>
+<body>
+  <a href="#main">{% t 'global.skip_to_content' %}</a>
+  {% include 'partials/header.html' %}
+  {% block content %}{% endblock content %}
+  <spark-cart-drawer></spark-cart-drawer>
+  {% block pixels %}{% pixels %}{% endblock pixels %}
+  <script src="{{ 'js/spark-cart.js'|asset_url }}"></script>
+  {% app_hook 'global_footer' %}
+</body>
+</html>

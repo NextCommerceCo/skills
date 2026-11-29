@@ -1,0 +1,8 @@
+{
+  "Global": {"Setting": [
+    {"name": "body_bg_color", "label": "Background", "type": "color"},
+    {"name": "font_body", "label": "Body font", "type": "text"},
+    {"name": "gift_product", "label": "Gift product", "type": "product"},
+    {"name": "hero_image", "label": "Hero image", "type": "image_picker"}
+  ]}
+}
