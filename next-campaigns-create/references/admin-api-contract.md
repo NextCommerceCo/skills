@@ -230,9 +230,8 @@ retrieve.
   cannot bring a 100% line back to 0.95.
 - Offer create takes an optional boolean `available`, default `true`
   (`campaignsOffersCreate` in the developer docs). `true` creates the offer
-  enabled and `false` creates it disabled. Until the 2026-10-14 platform release,
-  deployed on 2026-10-14, the endpoint ignored the field and every offer was
-  created live. The engine sends `available` only when the plan offer carries
+  enabled and `false` creates it disabled. Until the 2026-10-14 platform release, the
+  endpoint ignored the field and every offer was created live. The engine sends `available` only when the plan offer carries
   it, so a plan without the field produces the same body as before and takes the
   default. A store on a build older than that fix can still ignore it, which is
   why `apply` and `edit` read a switched-off offer back once after its POST and

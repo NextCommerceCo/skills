@@ -10,7 +10,7 @@ description: |
   Use when: "create a campaign for {store}", "set up the campaign in the
   Campaigns App", "recommend a campaign structure", "build the offers for
   {product}", "BOGO", "gift with purchase", "change the price", "pause that
-  offer", "price it in EUR", "adopt an existing campaign", "clone a
+  offer", "create the offers switched off", "price it in EUR", "adopt an existing campaign", "clone a
   campaign", or when a campaign needs to exist or change before funnel work.
 allowed-tools:
   - Bash
