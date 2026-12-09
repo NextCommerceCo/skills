@@ -14,8 +14,8 @@ labeled approximations inside the existing percentage fields. See
 
 `--offer-type quantity --ctc low --anchor-price 49.95 --tiers 50,55,60`
 
-One automatic `package_percentage` per quantity, scoped to every hero variant.
-Every in-scope unit gets that tier's percentage. This is not Nth-unit-free.
+The doctrine's [standard tiers](offer-doctrine.md#standard-tiers), priced on
+this fixture:
 
 | Offer | Qty | % | Unit | Total |
 |---|---|---|---|---|
