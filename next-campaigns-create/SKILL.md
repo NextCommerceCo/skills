@@ -2,11 +2,11 @@
 name: next-campaigns-create
 version: 1.3.2
 description: |
-  Create, update or clone a Campaigns App campaign over the NEXT Admin API:
-  recommend a structure from the offer doctrine, show every request and the
-  landed prices, then create or change the campaign, packages, shipping and
-  offers in one approval-gated run, and price-check every planned cart. Hands
-  back the api_key and package ids the funnel needs.
+  Create, update or clone a Campaigns App campaign over the NEXT Admin API.
+  Create recommends a structure from offer doctrine, shows every request and
+  landed price, applies in one approval-gated run and price-checks each cart.
+  Update applies a reviewed diff; clone copies behind its own gate. Hands back
+  the api_key and package ids the funnel needs.
   Use when: "create a campaign for {store}", "set up the campaign in the
   Campaigns App", "recommend a campaign structure", "build the offers for
   {product}", "BOGO", "gift with purchase", "change the price", "pause that
