@@ -4,7 +4,7 @@ Companion to `SKILL.md`. Load it when the operator asks how to update the skill,
 where release notes are, or runs a copy installed under the old
 `next-create-campaign` name. Phase 0 in SKILL.md runs the version check itself.
 
-- The installed version is the `version:` line in this file's frontmatter, also
+- The installed version is the `version:` line in `SKILL.md`'s frontmatter, also
   printed by `bash <skill-dir>/next-campaigns-create.sh --version`.
 - `bash <skill-dir>/next-campaigns-create.sh check-update` compares it with the
   published version and prints the update command for this copy (Phase 0 runs
