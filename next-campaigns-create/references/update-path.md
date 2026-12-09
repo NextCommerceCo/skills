@@ -700,7 +700,7 @@ neither writes to the store at all.
   read and adopted like any other.
 - **`available: false` is the retirement mechanism.** It switches an existing
   offer off, and on a POST it creates the offer switched off (honoured since
-  campaigns-app 604, 2026-10-14). `update` does not read a created offer back
+  the 2026-10-14 platform release, 2026-10-14). `update` does not read a created offer back
   for it, so `verify`'s `available` row is the proof on this path. Per-customer
   limits and date ranges are not offer fields at all.
 - **A currency is priced only where the plan says so.** A price op names the

@@ -1133,7 +1133,7 @@ def store_routes(disc, state):
             if kind == "offers":
                 item["condition"] = offer_condition(state, body["condition"])
                 item["benefit"] = offer_benefit(body["benefit"])
-                # A store on a build before campaigns-app 604 ignores `available` on
+                # A store on a build before the 2026-10-14 platform release ignores `available` on
                 # create and makes every offer live: state["ignore_create_available"].
                 item["available"] = True if state.get("ignore_create_available") else body.get("available", True)
                 item["code"] = body.get("code")
@@ -1352,7 +1352,7 @@ def fresh_state():
     `cascade_on_package_delete` (True lets a package an offer scopes be deleted,
     default False: the live API answers 400), `ignore_create_available` (True
     creates every offer live whatever the POST says, as a store before
-    campaigns-app 604 did)."""
+    the 2026-10-14 platform release did)."""
     return {"seq": 100, "campaigns": {}, "packages": {}, "shipping-methods": {}, "offers": {}}
 
 
@@ -4170,7 +4170,7 @@ class SchemaAdditions(unittest.TestCase):
         o["available"] = True
         self.assertIs(ca.offer_body(o, ids)["available"], True)
 
-    # -- creating offers switched off (campaigns-app 604) ------------------- #
+    # -- creating offers switched off (the 2026-10-14 platform release) ------------------- #
     def _apply(self, plan, d, state=None, resume=False, transport=None):
         """apply `plan` from a run directory `d`; returns (transport, manifest, sha)."""
         pp = Path(d) / "campaign-plan.json"
@@ -4193,7 +4193,7 @@ class SchemaAdditions(unittest.TestCase):
         return ca.recommend(self.disc, ns(tiers="50", exit="0", offers_available="false", **kw))
 
     def test_a_fresh_apply_creates_a_paused_offer_switched_off(self):
-        """campaigns-app 604: the create POST honours `available`, so a plan
+        """the 2026-10-14 platform release: the create POST honours `available`, so a plan
         that switches offers off reaches the store that way in one request each,
         proven by one read-back, with no PATCH."""
         plan = ca.recommend(self.disc, ns(free_shipping=True, offers_available="false"))

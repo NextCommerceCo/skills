@@ -1,35 +1,17 @@
 ---
 name: next-campaigns-create
-version: 1.3.1
+version: 1.3.2
 description: |
-  Create and update a Campaigns App campaign over the NEXT Admin API. Create:
-  read the store's catalogue, gateway groups and shipping methods, recommend a
-  campaign structure from the offer doctrine, show the operator every request
-  and the landed prices, then create the campaign, its packages, shipping
-  methods and offers in one approval-gated run. Update: take ownership of an
-  existing campaign with adopt, show a three-way diff of an edited plan against
-  the store, then apply that reviewed change set. Hands back the campaign
-  api_key and the package ids the funnel needs. Offer kinds: quantity Buy 1/2/3,
-  buy-X-get-Y as a labeled percentage approximation, and gift-with-purchase as
-  a gift package plus a gift-scoped 100% offer. Offers can be created switched
-  on or off; creating an offer is not the same as activating it. A campaign can
-  be offered in additional currencies at fixed prices per currency from a
-  prices file (or at the store's forex prices), and verify prices carts in
-  every one. Also clone an existing campaign through a separate approval gate,
-  preserving its funnel reference IDs.
-
+  Create, update or clone a Campaigns App campaign over the NEXT Admin API:
+  recommend a structure from the offer doctrine, show every request and the
+  landed prices, then create or change the campaign, packages, shipping and
+  offers in one approval-gated run, and price-check every planned cart. Hands
+  back the api_key and package ids the funnel needs.
   Use when: "create a campaign for {store}", "set up the campaign in the
-  Campaigns App", "provision a campaign over the API", "recommend a campaign
-  structure", "build the offers for {product}", "buy X get Y", "BOGO",
-  "gift with purchase", "change the price", "change the tier percentages",
-  "pause that offer", "create the offers switched off", "don't make the
-  discounts available yet", "draft campaign", "add an offer", "price it in
-  EUR", "multi-currency campaign", "add a currency", "post-purchase package",
-  "update a
-  campaign", "change a package price", "change the shipping price", "retire
-  an offer", "add a bump to an existing campaign", "adopt an existing
-  campaign", "clone a campaign", "copy campaign 42", or when a campaign needs
-  to exist, or needs changing, on a store before funnel work starts.
+  Campaigns App", "recommend a campaign structure", "build the offers for
+  {product}", "BOGO", "gift with purchase", "change the price", "pause that
+  offer", "price it in EUR", "adopt an existing campaign", "clone a
+  campaign", or when a campaign needs to exist or change before funnel work.
 allowed-tools:
   - Bash
   - Read
@@ -1203,12 +1185,12 @@ An offer the plan switches off is created switched off: its POST carries
 `"available": false`. The engine never creates an offer live and then switches
 it off. After that POST it reads the offer back once to prove `available` is
 false. Only if the store ignored the field, which a build older than the
-2026-10-14 fix (campaigns-app issue 604) does, it sends
+2026-10-14 platform fix does, it sends
 `PATCH {"available": false}` as a backstop, reads the offer back again, records
 `available_patched: true` on that offer in the manifest, and prints:
 
 ```
-offer <key> (id N): this store ignored available=false on create (build predates campaigns-app 604); paused with a PATCH and read back
+offer <key> (id N): this store ignored available=false on create (build predates the 2026-10-14 platform release); paused with a PATCH and read back
 ```
 
 Tell the operator when that line appears: the offer was live for the moment
@@ -1659,7 +1641,7 @@ from the most recent edit.
 | `landed prices still describe them as live` from `apply`, or the same warning from `plan` | an offer's `available` was set to false by hand and the landed rows were not recomputed | `reland --plan <file>`, show the operator the new tables, approve the new hash |
 | `already holds a run` and `changes only through edit (set_offer_available)` from `reland` | the plan is bound to a run, so rewriting it would break `--resume`, `verify` and `teardown` | change availability after apply with `edit set_offer_available` (Phase 7) |
 | any other `landed row ...` refusal from `apply`, `plan` or `reland` on a plan with offers switched off | the plan's rows cannot be recomputed in place at all (hand-edited prices, a scope covering part of a row, two offers tied on one row), independent of availability | fix the named row's offers or packages in the plan, or start over with a fresh `recommend`; `reland` will not guess |
-| `this store ignored available=false on create (build predates campaigns-app 604); paused with a PATCH and read back` | the store's build created the offer live despite `available: false`; the backstop PATCH switched it off and the manifest records `available_patched: true` | nothing to fix for this run; tell the operator the offer was briefly live. The store needs a build with the fix |
+| `this store ignored available=false on create (build predates the 2026-10-14 platform release); paused with a PATCH and read back` | the store's build created the offer live despite `available: false`; the backstop PATCH switched it off and the manifest records `available_patched: true` | nothing to fix for this run; tell the operator the offer was briefly live. The store needs a build with the fix |
 | `was created and is LIVE, but pausing it returned <status>` | the store ignored `available: false` on create and the backstop PATCH failed | the offer is taking orders at its discount: re-run `apply --resume` (or the same `edit`) to try the pause again, or switch it off in the dashboard at once |
 | image PUT returns 404/405 | store's build predates package images | everything is created; packages keep the catalogue image, set overrides in the dashboard |
 | image PUT rejected (`image_status: failed`) | bad `src`, unreachable URL, wrong type, over 10 MB or 25 MP | terminal: `--resume` cannot help, the hash pins the `src`; fix in the dashboard, or teardown and recreate |

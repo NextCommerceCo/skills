@@ -486,7 +486,7 @@ class EditPricing(EditHarness):
         self.assert_in_line()
 
     def test_pausing_the_exit_voucher_sends_no_code_to_verify(self):
-        """Before campaigns-app 604 a paused code was refused here. The cart's
+        """Before the 2026-10-14 platform release a paused code was refused here. The cart's
         treatment of a submitted paused code is still unobserved, so verify never
         submits one; what it proves is the read-back and the unchanged rows."""
         self.assertEqual(self.edit([{"op": "set_offer_available", "offer_key": "exit-pop", "available": False}]), 0)
