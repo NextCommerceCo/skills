@@ -230,9 +230,8 @@ retrieve.
   cannot bring a 100% line back to 0.95.
 - Offer create takes an optional boolean `available`, default `true`
   (`campaignsOffersCreate` in the developer docs). `true` creates the offer
-  enabled and `false` creates it disabled. Until campaigns-app issue 604,
-  deployed on 2026-10-14, the endpoint ignored the field and every offer was
-  created live. The engine sends `available` only when the plan offer carries
+  enabled and `false` creates it disabled. Until the 2026-10-14 platform release, the
+  endpoint ignored the field and every offer was created live. The engine sends `available` only when the plan offer carries
   it, so a plan without the field produces the same body as before and takes the
   default. A store on a build older than that fix can still ignore it, which is
   why `apply` and `edit` read a switched-off offer back once after its POST and
@@ -496,10 +495,10 @@ What the update path (`adopt`, `diff`, `update`) relies on, field by field.
 For an offer the plan switches off it then sends one GET and checks that
 `available` reads back false. That read is the proof; a 201 is not. Only when
 the read shows the offer live, which means the store's build predates
-campaigns-app 604, does it send `PATCH .../offers/{id}/` `{"available": false}`,
+the 2026-10-14 platform release, does it send `PATCH .../offers/{id}/` `{"available": false}`,
 read the offer back again and, only once that read proves the whole offer
 switched off, set `available_patched: true` on the manifest entry and print
-`offer <key> (id N): this store ignored available=false on create (build predates campaigns-app 604); paused with a PATCH and read back`.
+`offer <key> (id N): this store ignored available=false on create (build predates the 2026-10-14 platform release); paused with a PATCH and read back`.
 The offer is journalled with `pause_pending` from its POST until that proof, so
 an interrupted run resumes the settle step with `apply --resume` and never
 POSTs the offer twice. A failed backstop PATCH stops the run, naming the offer
@@ -530,7 +529,7 @@ bodies, and the PATCH behaviour they are built around:
 | offer percentage, rounding | `PATCH .../offers/{id}/` `{"benefit": {"value", "price_rounding"}}` | the benefit is merged: a field that is not sent is kept. `price_rounding` is sent only when it changes, as a value or `null` |
 | offer condition or scope | `PATCH .../offers/{id}/` `{"condition": {"type", "value", "all_packages": false, "package_ids"}}` | the condition is replaced whole: an `any` condition sent without `value` reads back with `value: null`. The engine therefore always sends all of it |
 | pause or resume | `PATCH .../offers/{id}/` `{"available": false}` | a plain field |
-| add an offer | `POST .../offers/` with `available` when the edit sets it; for a switched-off add, one GET, then `PATCH {"available": false}` only if the store ignored the field | the create honours `available` (campaigns-app 604). The read-back after the POST is what catches a store on an older build, and the backstop PATCH is read back too |
+| add an offer | `POST .../offers/` with `available` when the edit sets it; for a switched-off add, one GET, then `PATCH {"available": false}` only if the store ignored the field | the create honours `available` (the 2026-10-14 platform release). The read-back after the POST is what catches a store on an older build, and the backstop PATCH is read back too |
 
 All changes to one offer go in one PATCH. A combined body (benefit, condition
 and `available` together) has not been observed on a live store; the read-back
@@ -653,7 +652,7 @@ write-capable store to settle.
 | the create path's `prices[]` PATCH and the Cart API's `currency` | `apply`'s PATCH after each create, `verify`'s `currency` on `carts/calculate` and its `GET /api/v1/campaigns/?currency=` read (`ref_id` and `price` per package and shipping method, and the answer's `currency`) are implemented from the platform source and proven against the offline fake only; no multi-currency campaign has been created by this engine on a live store |
 | whether a package PATCH re-appends `" - {variant}"` to `name` | the fake re-appends it, as create does. The normaliser strips the suffix before comparing: the live name equals the plan's, the plan's `name - variant_title`, the live `product_variant_name` suffix, and only last the name this run journalled. A diff is 0 ops whichever the store does. The journalled name comes last because a rename that landed refreshes it to the new live name while the plan still holds the old one, and matching on it first made a resume read its own applied rename back as drift |
 | the accepted clearing values | `[]` for the three campaign code lists, `null` for `additional_currencies`, `statement_descriptor` and `paypal_account_id`. A store that rejects one of them fails that op with the store's own message, and `update --settle` closes the run |
-| an offer POST with `available: false` on the update path | `apply` and `edit` read a switched-off offer back after its POST and patch it off if the store ignored the field; `update` has no such read-back, so `verify`'s `available` row is what catches a store on a build older than campaigns-app 604 |
+| an offer POST with `available: false` on the update path | `apply` and `edit` read a switched-off offer back after its POST and patch it off if the store ignored the field; `update` has no such read-back, so `verify`'s `available` row is what catches a store on a build older than the 2026-10-14 platform release |
 | how the cart treats a submitted paused voucher code | never observed. `verify` never sends a switched-off voucher's code to `carts/calculate`, so on a campaign whose vouchers are off it proves the read-back and the automatic offers only |
 | a combined offer PATCH | benefit, condition and `available` in one body has not been observed on a live store. The read-back after the write is what catches a field that did not land |
 | whether `price_rounding: null` clears rounding | the fake clears it, and both write paths send the null rather than omit the key: `edit` when the field changes, `update` on every benefit PATCH. A store that ignored the null would fail `edit`'s read-back and stop that edit; on the update path it fails `verify`'s `benefit.price_rounding` row and the next `diff` says it kept the store's rounding, so it surfaces rather than passing silently |

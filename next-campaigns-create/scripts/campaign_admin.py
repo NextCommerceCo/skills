@@ -7466,7 +7466,7 @@ def _settle_availability(client: Client, man: Manifest, cid, a: dict, package_id
     The create POST carries `available: false` for a switched-off offer, so on
     a current store the first read already shows it off and nothing is
     written. Only when the read shows it live is it paused with a PATCH: a
-    store that ignored the field on create (a build before campaigns-app 604),
+    store that ignored the field on create (a build before the 2026-10-14 platform release),
     an old edit receipt whose POST never carried it, or rollback pausing an
     offer that was created live on purpose. `requested_off` says whether the
     POST asked for available=false; only then is the PATCH journalled as
@@ -7503,7 +7503,7 @@ def _settle_availability(client: Client, man: Manifest, cid, a: dict, package_id
             # never claims a settle that did not happen.
             man.mark("offers", a["key"], available_patched=True)
             print(f"offer {a['key']} (id {e['id']}): this store ignored available=false on create (build "
-                  "predates campaigns-app 604); paused with a PATCH and read back")
+                  "predates the 2026-10-14 platform release); paused with a PATCH and read back")
     else:
         problems = problems_with(live, expect_paused)
     if problems:
