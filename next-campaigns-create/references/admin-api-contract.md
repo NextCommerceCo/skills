@@ -69,7 +69,8 @@ than a bad scheme.
 
 Credential boundary: the Admin token is a full-access store credential. It belongs
 in a gitignored `.env` file and never in funnel pages. The campaign `api_key`
-returned by create is the only credential that is safe in browser code. Rotate any
+returned by create is the public Campaign Cart key: it is meant for the funnel
+config and browser code. The engine still keeps it out of its printed output. Rotate any
 token that has been pasted into a chat or a ticket once the work is done.
 
 ## Endpoints used
@@ -98,6 +99,22 @@ token that has been pasted into a chat or a ticket once the work is done.
 The PATCH routes are the update path's. `adopt` and `diff` send no writes at
 all: they use the campaign GET, the three collection GETs and the per-offer
 retrieve.
+
+### By subcommand
+
+| Subcommand | Method | Endpoint |
+|---|---|---|
+| `discover` | GET | `/api/admin/store/`, `/api/admin/gateway-groups/`, `/api/admin/shipping-methods/`, `/api/admin/products/`, `/api/admin/campaigns/`, `/api/admin/campaigns/{id}/offers/` (the Offers API probe), `/api/admin/metadata/` |
+| `metadata --apply` | POST | `/api/admin/metadata/` |
+| `reland` | none | rewrites the plan's `landed_prices` locally. No requests |
+| `apply` | POST, PUT, GET, PATCH | rows 1 to 5 and 29 of the write inventory in SKILL.md; the GET and the backstop PATCH only on an offer created with `available: false` |
+| `clone` | GET, POST, PATCH | source read-back, clone POST (write inventory row 27), optional destination rename (row 28) |
+| `verify` | GET, POST | campaign read-back, then `/api/v1/carts/calculate/` on the Cart API, and `/api/v1/campaigns/?currency=` per currency on a campaign with additional currencies; a clone run skips the Cart API |
+| `edit` | GET, PATCH, POST | read-back, then rows 10 to 12 of the write inventory in SKILL.md |
+| `teardown` | GET, DELETE | read-back, then rows 6 to 9 of the write inventory in SKILL.md |
+| `adopt` | GET | `/api/admin/campaigns/{id}/`, its `packages/`, `shipping-methods/` and `offers/` lists, then `/api/admin/campaigns/{id}/offers/{offerId}/` for each offer's scope. No writes |
+| `diff` | GET | the same reads as `adopt`. No writes |
+| `update` | PATCH, POST, PUT, DELETE, GET | rows 13 to 22 of the write inventory in SKILL.md, plus row 3 (the image PUT) for any package whose image the change set sets, after the same reads and again at the end to refresh the manifest |
 
 ## Field notes and live gotchas
 
@@ -682,17 +699,17 @@ teardown later deletes it, as this run's.
 | Rule | Source |
 |---|---|
 | Hero packages: every purchasable hero variant, or only the `--hero-variants` ids (each a purchasable variant of the hero whose option title does not name a subscription, given once); every hero-scoped row and offer uses that set | Operator input: SKILL.md Phase 3, Hero product id |
-| Low CTC: one package per variant + Buy 1/2/3 tier offers at 50/55/60 | [Cost-to-consumer decides the structure](offer-doctrine.md#cost-to-consumer-decides-the-structure), [Standard tiers](offer-doctrine.md#standard-tiers) |
+| Low CTC: the quantity-tier structure | [Cost-to-consumer decides the structure](offer-doctrine.md#cost-to-consumer-decides-the-structure), [Standard tiers](offer-doctrine.md#standard-tiers) |
 | `--offer-type bxgy`: one count-(X+Y) offer at 100×Y/(X+Y)% off every hero unit | [Buy-X-get-Y approximation](offer-doctrine.md#buy-x-get-y-approximation), [worked-examples.md](worked-examples.md) |
 | `--gift` / `--offer-type gwp`: gift package + 100% offer scoped only to it | [Gift with purchase](offer-doctrine.md#gift-with-purchase) |
-| High CTC: single unit, no tiers, bumps + upsell vouchers | [Cost-to-consumer decides the structure](offer-doctrine.md#cost-to-consumer-decides-the-structure) |
+| High CTC: the single-unit structure | [Cost-to-consumer decides the structure](offer-doctrine.md#cost-to-consumer-decides-the-structure) |
 | Every campaign gets an exit-pop voucher (extra 5 to 10%) | [Exit-pop voucher](offer-doctrine.md#exit-pop-voucher) |
 | Tier offers are `offer` type, scoped to hero package ids, never `all_packages` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Upsell/exit offers are `voucher` type (site offers don't fire post-purchase) | [Offer types and where they work](offer-doctrine.md#offer-types-and-where-they-work) |
 | One upsell voucher per product and percentage, scoped to every variant package; key `upsell-{product_id}-{pct}` | [Post-purchase upsells](offer-doctrine.md#post-purchase-upsells) |
 | One package per variant, one shipping method per store code; an upsell reuses its variant's package and the voucher sets its price; a bump must be an unpackaged variant | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Voucher code `{SHORT NAME}{PCT}`: distinctive words, at most 12 characters, discount rounded down; a clash stops for `--short-name` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
-| Package name `{Product}` or `{Product} - {Variant}`; never `2x Product` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
+| Package names | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Campaign name = hero product; gateway group must carry the currency and every additional currency | [Campaign settings](offer-doctrine.md#campaign-settings) |
 | `--additional-currencies`: codes the store has enabled, never the campaign currency; with `--prices-file`, a fixed price for every package and shipping method in each | Operator input: SKILL.md Phase 3, Markets |
 | `--post-purchase <variant_id>:<price>`: a package sold after the order at its price, no voucher; reuses a package already on that variant at that price | Operator input: SKILL.md Phase 3, Bumps, upsells and post-purchase |
@@ -710,10 +727,17 @@ Files live in a run directory:
 - `adopt` defaults to `./next-campaigns-create-runs/<slug>-<campaign_id>/`.
 - `recommend` writes next to the discovery file it reads.
 - `apply` and `verify` write next to the plan file.
-- `reland` rewrites the plan file it is given, in place, and refuses when a
-  `run-manifest.json` sits beside it.
 - `diff` writes into the run directory of the manifest it is given.
-- `--out` overrides the directory for any of them.
+- `clone` defaults to `./next-campaigns-create-runs/<slug>/clone-<source_id>/`,
+  with its verification report beside the manifest.
+- `edit` rewrites the canonical plan in place and writes its receipts next to
+  the manifest.
+- `reland` rewrites the plan file it is given in place, keeps the previous
+  bytes as `<plan>.before-reland-<sha12>.json` beside it (never overwritten),
+  and refuses when a `run-manifest.json` sits beside the plan.
+- `--out` overrides the directory only for the commands that take it:
+  `discover`, `recommend`, `apply`, `clone`, `verify`, `adopt` and `diff`.
+  `reland`, `edit` and `update` take no `--out`: they update files in place.
 
 One directory holds one campaign run. `recommend` and `adopt` both refuse a
 directory that already holds a `run-manifest.json`. A resume refuses a
@@ -730,11 +754,17 @@ hand after a kill).
   `metadata_error`. The last is null when the audit ran, and when it failed it is
   `{"status": <int or null>, "reason": "<fixed reason>"}`, which never contains a
   response body.
-- `campaign-plan.json`: see the schema below. Its SHA-256 is the approval token,
+- `campaign-plan.json`: the run's canonical plan, the desired state of the
+  campaign. `recommend` writes what `apply` will create; `reland` (before apply
+  only) rewrites its landed prices after offers were switched off by hand;
+  `adopt` writes what is already live; an `edit` rewrites it with the fields it
+  changed and the landed prices recomputed; a completed `update` promotes the
+  merged plan onto it. See the schema below. Its SHA-256 is the approval token,
   passed to `apply` as `--plan-sha256 <plan-sha256>`.
-- `run-manifest.json`: the journal of created ids and the campaign `api_key`.
-  Mode 600 where the OS supports it, written atomically. The only file holding a
-  live secret.
+- `run-manifest.json`: written by `apply`, `adopt`, `clone`, `edit` and
+  `update`. The journal of created ids and the campaign `api_key`.
+  Mode 600 where the OS supports it, written atomically. The campaign `api_key`
+  is public by design, and no run file holds the Admin token.
 - `verify-report.json`: the admin read-back checks and the `calculate` cases.
   Each case records `shipping` (`paid`, `free` or `none`), `expected_shipping`,
   `shipping_key` (the method the cart carried, null for an upsell) and the

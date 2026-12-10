@@ -41,6 +41,10 @@ The default tiers take a percentage off the anchor price:
 | Buy 2 | 55 percent |
 | Buy 3 | 60 percent |
 
+Each tier's percentage comes off **every** in-scope unit at that count; it is
+not "Nth unit free". Tiers are automatic offers on the one package per variant,
+never a package per quantity (see [Naming and scoping](#naming-and-scoping)).
+
 The falling unit price rewards the larger order, and the anchor makes the
 multi-unit option read as the better deal. The anchor is supplied by the operator
 and may differ from the catalogue price.
@@ -108,7 +112,8 @@ Customer copy: say "3 for the price of 2" or "buy 2 get 1 free" only when the
 landed `X + Y` total equals X times the anchor. Otherwise quote the landed
 total, never a free unit or a percentage the cart does not deliver. Never
 promise one specific unit free. Strike-through
-on every unit at the effective price is what the cart actually shows.
+on every unit at the effective price, on one consolidated line, is what the cart
+actually shows, never a $0 FREE line.
 
 ## Gift with purchase
 
@@ -122,6 +127,10 @@ discount the gift only after the hero qualifies.
   `condition.type: any`, scoped **only** to the gift package keys, with
   `price_rounding` omitted even if `--rounding` is set (100% plus charm cents
   would land at 0.95, not free)
+
+With `--offer-type gwp` the hero sells at the anchor as a single unit with no
+quantity tiers, at either CTC. To keep quantity tiers beside a gift, use
+`--offer-type quantity --gift ...`.
 
 The gift is free whenever it is in the cart. A gift-only cart is free on the
 line and still pays shipping, because free-shipping offers stay on the hero

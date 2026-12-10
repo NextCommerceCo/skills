@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-create
-version: 1.3.2
+version: 1.3.3
 description: |
   Create, update or clone a Campaigns App campaign over the NEXT Admin API.
   Create recommends a structure from offer doctrine, shows every request and
@@ -45,10 +45,8 @@ the run manifest and the safety checks. This skill drives it and makes the
 operator decisions the engine refuses to guess.
 
 If this file and the engine ever disagree, the engine wins for behaviour and
-`references/admin-api-contract.md` wins for the API contract. Offer reasoning
-is in `references/offer-doctrine.md`; worked numbers for quantity, buy-X-get-Y
-and gift-with-purchase are in `references/worked-examples.md`. The full update
-procedure is in `references/update-path.md`.
+`references/admin-api-contract.md` wins for the API contract. The References
+section at the end says which reference file to load at which step.
 
 ---
 
@@ -171,9 +169,8 @@ over or change a campaign. The per-command breakdown is in
 ## Platform uniqueness rules
 
 A campaign takes **one package per variant** and **one campaign shipping
-method per store code**.
-A different price for the same product or the same shipping method is an offer
-or voucher, never a second package or method. The engine applies both rules in
+method per store code**; a different price is an offer or voucher
+(`references/offer-doctrine.md`, Naming and scoping). The engine applies both rules in
 `recommend`, `plan` and `apply` on every store, so a plan that breaks them fails
 before any request. `verify` and `teardown` do not apply them, so a run created
 before the rules can still be read back, priced and removed.
@@ -271,7 +268,8 @@ rows, including offer codes, followed by the intended requests. It reads every
 page and each offer's detail so package scope is part of approval. Unavailable
 offers still copy; removed offers do not.
 
-Show the preview and obtain approval for its exact content. Run the generated
+Check the preview against `references/invariants.md`, then show it and obtain
+approval for its exact content. Run the generated
 command with both `--yes` and `--clone-sha256 <preview hash>`. A missing or stale
 hash exits 2 without creating a directory, lock or manifest. The final source
 read must still match the approved hash. The API has no revision precondition,
@@ -389,7 +387,7 @@ Phase 1. The check never blocks:
   run. Show the line to the operator and let them run it. Updating replaces the
   skill folder, local edits included, and changes the files this session is
   following.
-- If a later step fails, use Failure modes as usual. Do not blame the old
+- If a later step fails, use `references/failure-modes.md` as usual. Do not blame the old
   version unless the release notes for a newer one name the request or
   endpoint that failed.
 
@@ -399,7 +397,8 @@ row 26). `NEXT_SKILLS_NO_UPDATE_CHECK=1` turns it off. Without bash, run
 context and there is no skill directory, compare the `version:` line above
 with the `next-campaigns-create` entry in
 https://raw.githubusercontent.com/NextCommerceCo/skills/main/skills.json
-instead.
+instead. For any other updating question (release notes, the old
+`next-create-campaign` name), load `references/updating.md`.
 
 `--version` still prints just the version line. If the launcher exits 2 with a
 Python message on any other subcommand, install Python 3.9 or newer, or set
@@ -675,7 +674,8 @@ The full procedure, with every plan edit and every refusal, is in
   copy changed is a PATCH; a field changed on both sides to different values is
   a conflict and refuses. It writes `change-set.json` and the merged plan, prints
   every request in order with before and after, and prints the exact `update`
-  command. Get a go/no-go with `AskUserQuestion`, naming each DELETE step.
+  command. Check it against `references/invariants.md`, then get a go/no-go
+  with `AskUserQuestion`, naming each DELETE step.
   "No changes" means the merged plan is the base plan; anything else is written,
   including a change set with 0 requests. A plan-only correction such as `role`
   lands that way, under "Plan only, nothing sent", with nothing sent to the
@@ -735,19 +735,10 @@ the quantity-tier list for a buy-X-get-Y or gift-with-purchase campaign.
 > - B) Buy X get Y free (same product; encoded as a labeled percentage)
 > - C) Gift with purchase (a separate gift package, free whenever it is in the cart)
 
-The Campaigns App has no free-unit benefit, no cheapest-free allocator, no
-min-spend condition, and no way to discount a different product than the one
-that qualified. B and C are labeled compositions inside those limits. Numbers
-and the mixed-price / repeat cases are in `references/worked-examples.md`.
-
-Refuse a non-monotonic mix on the same hero packages, such as "Buy 1 at 50% plus
-buy 2 get 1 free". One automatic `package_percentage` offer prices a line. The
-engine picks the matching offer with the bigger minimum quantity, while the
-skill's landed-price forecast assumes the deepest matching percentage wins. Those
-agree only when a higher count always carries a deeper percentage, so on a
-non-monotonic mix the plan would misstate the price. Allowed: Buy 1 at list plus
-BOGO; BOGO plus a deeper percentage at a higher count; quantity tiers plus a
-gift (different package keys). `--tiers` with `--offer-type bxgy` is an error.
+Before asking, load `references/offer-doctrine.md`. What each kind builds, the
+platform limits B and C work inside, and why a non-monotonic mix on the same
+hero packages ("Buy 1 at 50% plus buy 2 get 1 free") is refused are all there.
+Quantity tiers plus a gift is allowed (different package keys).
 
 ### Shared, every type
 
@@ -777,11 +768,9 @@ gift (different package keys). `--tiers` with `--offer-type bxgy` is an error.
   the rationale. When the hero has such variants, ask the operator which
   variants the funnel sells and pass the one-time ids with `--hero-variants`.
   Do not hand-edit `campaign-plan.json` to drop hero packages.
-- **CTC, low or high**: operator judgement, never inferred. Cost-to-consumer is
-  what the customer pays. Low CTC is the quantity-tier path and is required
-  for buy-X-get-Y. High CTC is single units plus bumps and upsells; gift-with-
-  purchase uses that shape for the hero. `recommend` refuses `--ctc high` with
-  `--offer-type bxgy`.
+- **CTC, low or high**: operator judgement, never inferred. What each value
+  builds, and which offer kinds it allows, is in the doctrine's
+  "Cost-to-consumer decides the structure".
 - **Anchor price**: the package price quantity and BXGY discounts come off.
   This is not always the catalogue price; a catalogue price may already be
   discounted.
@@ -955,10 +944,10 @@ gift (different package keys). `--tiers` with `--offer-type bxgy` is an error.
 
 ### Quantity (A)
 
-Keep this path identical to previous versions: `--ctc low|high` and
-`--tiers 50,55,60` (default) emit Buy 1/2/3 at 50/55/60 percent off **every**
-in-scope unit. That is not "Nth unit free". Override `--tiers` only when the
-operator asks.
+Only `--ctc low` creates quantity-tier discounts: with the default `--tiers` it
+builds the doctrine's standard tiers ("Standard tiers"). `--ctc high` creates no
+tiers and sells the hero as a single unit at the anchor price. Override
+`--tiers` only when the operator asks.
 
 Optional: `--gift <variant_id>:<price>[:<qty>]` adds a gift package beside the
 quantity ladder (see Gift below). `--paid-qty` / `--free-qty` on this type is
@@ -967,31 +956,13 @@ an error; use `--offer-type bxgy`.
 ### Buy X get Y (B)
 
 Ask paid quantity X and free quantity Y (integers >= 1). Pass
-`--offer-type bxgy --paid-qty X --free-qty Y`. `recommend` emits one automatic
-offer at count `X+Y` with percentage `100 × Y / (X+Y)` (fractional rates
-allowed on this path only; buy 2 get 1 is 33.33).
-
-Tell the operator, before they approve:
-
-- At exactly `X+Y` equal-priced units the total is close to paying for X, and
-  exact only for some anchors. The percentage is held to 2 decimals, the
-  discount is rounded up to the cent, and price rounding moves the unit price, so
-  the landed total can be off by cents, or by more with price rounding. The
-  plan's landed table and its rationale give the real total. Extra units above
-  `X+Y` still get the same percentage; it does not repeat per extra set.
-- Which unit is free is not a choice. Mixed-price variants all take the same
-  %. That is proportional-off-all, not cheapest-free.
-- Customer copy can say "3 for the price of 2" or "buy 2 get 1 free" only
-  when the landed `X+Y` total equals X times the anchor. Otherwise quote the
-  landed total ("3 for $101.85"), never a free unit or a percentage the cart
-  does not deliver. Never "the cheapest unit is free". The cart shows a discounted unit on a consolidated line, not a $0
-  FREE line.
-- A different product as the free item cannot be encoded. Stop and use gift
-  with purchase if they want a separate SKU that is free whenever it is in
-  the cart (not when the hero qualifies).
-
-`--tiers` with bxgy is an error (a Buy 1 % above the BXGY rate is a non-monotonic mix the forecast would misprice).
-Optional `--gift` is allowed; the gift uses different package keys.
+`--offer-type bxgy --paid-qty X --free-qty Y`; the doctrine's "Buy-X-get-Y
+approximation" says what `recommend` emits. Before they approve, tell the
+operator each limit that section lists: the `X+Y` total only approximates paying
+for X (quote the plan's landed total), no unit is chosen as the free one, it does
+not repeat per extra set, what customer copy may say, and that a different
+product cannot be the free item (use gift with purchase). `--tiers` with bxgy is
+an error. Optional `--gift` is allowed; the gift uses different package keys.
 
 Per-customer limits and date ranges are not offer-create fields. Whether the
 offers start switched on or off is a separate decision: Offer availability,
@@ -1005,9 +976,8 @@ the price). Pass `--offer-type gwp --gift <variant_id>:<price>[:<qty>]`.
 with quantity tiers via `--offer-type quantity --gift ...`.
 
 Then ask auto-add versus customer pick (`--gift-mode auto|select`, default
-auto). That choice is a **funnel handoff only**. The Offers API cannot
-auto-add or auto-remove the gift. Min-spend GWP is a platform gap; do not
-fake it.
+auto). That choice is a **funnel handoff only** (the doctrine's "Gift with
+purchase" has the platform gaps; do not fake them).
 
 Refuse an unavailable gift variant (`purchase_availability`), a subscription
 variant, and a gift variant that is already a hero, bump or upsell.
@@ -1015,9 +985,8 @@ variant, and a gift variant that is already a hero, bump or upsell.
 ### Defaults
 
 The remaining flags have defaults; override them only when the operator asks.
-The quantity tier percentages (`--tiers`) default to 50,55,60 off the anchor
-and the exit voucher (`--exit`) to 10 percent, both from
-`references/offer-doctrine.md`. `--offer-type` defaults to `quantity`. The
+`--tiers` and `--exit` default to the doctrine's standard tiers and exit
+voucher. `--offer-type` defaults to `quantity`. The
 others are `--exit-code`, `--short-name <product_id>:<NAME>` (the product's
 voucher code name, A-Z0-9, starting with a letter, at most 12 characters, used
 for its upsell and exit codes), `--payment-methods`, `--express-methods` and
@@ -1046,11 +1015,6 @@ bash <skill-dir>/next-campaigns-create.sh recommend \
   [--exit 10] [--rounding 0.95] [--free-shipping | --free-shipping-min-qty <n>] \
   [--offers-available true|false]
 ```
-
-Quantity is the default `--offer-type` and still emits Buy 1/2/3 at 50/55/60
-when `--ctc` is low. Buy-X-get-Y needs `--offer-type bxgy --paid-qty --free-qty`.
-Gift-with-purchase needs `--offer-type gwp --gift ...`. Omit `--offer-type` (or
-pass `quantity`) to keep the existing encode.
 
 `recommend` writes `campaign-plan.json` next to the discovery file. It refuses a
 directory that already holds a `run-manifest.json`, because that manifest's plan
@@ -1128,11 +1092,11 @@ previous bytes as `campaign-plan.before-reland-<first 12 of its SHA-256>.json`
 SHA-256. If a run was already applied from the old plan, copy the copy whose
 hash the run's manifest records back over the plan.
 
-If there are blockers, stop and clear them (see Failure modes), then re-run
+If there are blockers, stop and clear them (`references/failure-modes.md`), then re-run
 `recommend` and `plan`. The engine will not apply a plan with blockers.
 
-Otherwise show the operator the request list, the voucher codes and the landed
-prices, and get an explicit go/no-go with `AskUserQuestion`. Voucher codes are
+Otherwise check the plan against `references/invariants.md`, then show the
+operator the request list, the voucher codes and the landed prices, and get an explicit go/no-go with `AskUserQuestion`. Voucher codes are
 `{SHORT NAME}{PCT}` (for example `ALWAYSNEAR10`, `SNAPSHOT60`); the operator can
 override a product's short name with `--short-name <product_id>:<NAME>` or the
 whole exit code with `--exit-code`, then re-run `recommend` and `plan`:
@@ -1202,7 +1166,8 @@ Two different failure shapes, and they need different handling:
 
 **It stops.** Any failure creating a campaign, package, shipping method or offer
 halts the run there, leaving the manifest intact. The options are
-`--resume <manifest>` after fixing the cause, or `teardown`. Surface that choice
+`--resume <manifest>` after fixing the cause (`references/failure-modes.md`),
+or `teardown`. Surface that choice
 to the operator; do not retry blindly.
 
 **It finishes, then reports.** Offers and package images degrade instead of
@@ -1300,7 +1265,8 @@ other offer would free, and one just below it that pays, because nothing else
 proves where the threshold sits. Verify also lists the campaign's live offers
 and fails if any were not created by this run, since a dashboard offer can price
 a cart the way a planned one should and hide a wrong threshold. It writes `verify-report.json` next to the plan and exits 1 on FAIL. Report PASS
-or FAIL, with the failing checks.
+or FAIL, with the failing checks; `references/failure-modes.md` has the cause
+and fix for each.
 
 About the rows. Every field the update path can change has a read-back row: the
 campaign name and PayPal account id, package name and recurring fields, and an
@@ -1461,7 +1427,8 @@ bash <skill-dir>/next-campaigns-create.sh edit \
 The preview reads the campaign and every object it will change, writes nothing,
 and exits 2. It prints each field as old value and new value, the landed prices
 before and after for every row, the exact requests, any live offer this run does
-not own, and an `Edit SHA-256`. Read all of it to the operator. This is the gate,
+not own, and an `Edit SHA-256`. Check it against `references/invariants.md`, then read
+all of it to the operator. This is the gate,
 and it needs two answers. Ask with `AskUserQuestion`:
 
 > This changes campaign {id} on {subdomain} in place: {each field, old to new}.
@@ -1592,302 +1559,37 @@ from the most recent edit.
 
 ---
 
-## Failure modes
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `Could not check for updates` | offline, GitHub unreachable, or Python missing; failures are cached for an hour | nothing to fix: continue. Compare versions by hand with the catalog link it prints if it matters for this run |
-| `credential missing` | no token found for this store in the environment, `.env` or `NEXT_ADMIN_API_TOKEN` | add the `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN` line to `.env` (Phase 1); never paste it in chat |
-| `still holds a placeholder` | the token value is a placeholder such as `<paste-token-here>` | have the user paste the real token over it in a text editor |
-| 401 or 403 from the store | key rejected, or missing one of the seven permissions; the message names the permission the request needed (`store:read` on the first `discover` request is the usual one) | re-create the key with all seven under Dashboard > Settings > API Access; retrying does not help, and full access is not needed |
-| `shipping code ... given twice` or `both use store code`; or a 400 from the store on a shipping create that names the `shipping_method` field as already on the campaign (the wording may vary by release) | the same store code at two prices | one campaign shipping method per code: use free shipping from a quantity, else a shipping offer on the one method, else a different store shipping method per price (the Shipping decision in Phase 3, under Shared, every type) |
-| `upsell variant ... is already package ...` | an upsell at a different price from the package that variant already has | pass the variant at its package price and the percentage the error suggests |
-| `bump variant ... is already package ...` or `both use variant` | a bump on a hero variant, or a hand-edited second package for one variant | choose a different variant for the bump; for a hand edit, reuse the one package and set the price with an offer |
-| `--hero-variants: variant ... is not a variant of hero product ...` | the id belongs to another product (the message names it) or is not in the discovery | pass only ids listed under the hero product in the discovery product table; re-run `discover` if the catalogue changed |
-| `--hero-variants: hero variant ... is not purchasable` | the variant's `purchase_availability` is not `available` | drop the id, or make the variant available in the dashboard and re-run `discover` |
-| `... variant ... is a subscription variant` (from `--hero-variants`, `--bump`, `--upsell` or `--gift`) | the variant's option title names a subscription, usually a Shopify subscription variant synced by Shop Sync, or a mistyped id | pass a one-time variant id; read the option titles in the discovery product table |
-| `--hero-variants expects comma-separated variant ids` or `names variant ... twice` | a non-numeric or empty entry, or a repeated id | pass each variant id once, separated by commas |
-| `upsell variant ... given twice` | the same variant passed to `--upsell` more than once | pass each upsell variant once; variants of one product at the same percentage already share one voucher |
-| `upsell percentage must be a whole number in [1, 99]; got 0` | a full-price upsell asked for as a 0% voucher | `--post-purchase <variant_id>:<price>` |
-| `post-purchase variant ... is already package ...` | a post-purchase price that differs from the package that variant already has | pass the variant at its package price, or use an upsell voucher to discount it |
-| `post-purchase variant ... which upsell voucher ... discounts on the upsell page` | the same variant passed to `--upsell` and `--post-purchase` | sell it after the order one way: at full price or with the voucher |
-| `additional currency ... is not enabled on the store` | no Market makes that currency public, or the discovery predates it | add the Market (Settings > Markets), re-run `discover`, then `recommend` |
-| `--additional-currencies names ... which is the campaign currency` | `--currency` repeated in the list | list only the currencies beside it |
-| `gateway group ... does not list <codes>` | the chosen group has no gateway that accepts those currencies | add them to a gateway's Accepted Currencies under Settings > Payments and re-run `discover`, or drop them from `--additional-currencies` |
-| `gateway group ... lists no currencies` | the group has no active gateway; its card method is listed for every group | add an active gateway to the group under Settings > Payments, re-run `discover` |
-| `prices file: ... has field(s) [...] the engine does not read` | a merchant file with extra fields (rates, countries, a named upsell price) | rewrite it in the documented shape; a package price that differs from its variant's goes under `packages.<package key>` |
-| `prices file: <code> has no price for package ...` or `for shipping method ...`, or `names ..., which the prices file does not price` | a gap in the file | add the price, or drop the currency from `--additional-currencies` |
-| `prices file: package ... is ... in <campaign currency>, ... make them agree` | the file's campaign-currency row disagrees with `--anchor-price`, `--bump`, `--upsell`, `--post-purchase` or `--shipping` | correct one of them |
-| `landed prices in <code>: ...` | a row cannot be priced in that currency: its variants have different prices there, or `--rounding` lifts a discounted price to or above the price it discounts from | give the variants of one row one price per currency, or change the rounding or the percentage |
-| `additional currency ... has a fixed price on some packages and shipping methods and not on others` | a hand-edited plan that prices a currency partly | price it on every package and shipping method, or on none |
-| `set packages ... prices ...: PATCH ... returned ...` or `answered 200 but holds ...` during `apply` | the per-currency PATCH after a create did not land; the object has forex prices in those currencies | fix the cause, then `apply ... --resume <manifest>` sends it again |
-| verify `package ... price <code>` or `campaign listing in <code>` fails | a price changed or deleted in the dashboard, or a currency removed from the campaign | put the price back in the dashboard or through the update path, then verify again |
-| verify `[<code>] ...` case `priced in USD, not <code>` | the campaign does not offer that currency | add it to the campaign (update path), or check the code |
-| `products ... both shorten to voucher code name ...` or `would both get voucher code ...` | two products on this campaign land on the same short name, or the same finished code | ask the operator for a short name and pass `--short-name <product_id>:<NAME>` for one of them; never add a suffix on your own |
-| `product title ... has no distinctive words for a voucher code` | the title is only generic words (Christmas, Ornament, Calendar) and numbers | ask the operator for a short name and pass `--short-name <product_id>:<NAME>` |
-| `... lands it at ..., not below ...` | `--rounding` floors the discounted unit to the dollar and adds the ending, so a small discount rounds back up to or past the price it discounts from | pass a different `--rounding` ending, a larger percentage, or omit `--rounding` |
-| `exit voucher code ... is also an upsell voucher code` | an upsell of the hero product at the exit percentage generates the same code | pass a short `--exit-code`, such as `SAVE10` |
-| launcher exits 2 with a Python message | no Python 3.9 or newer found | install Python 3.9 or newer, or set `NEXT_CAMPAIGNS_CREATE_PYTHON` |
-| `NOT APPLIED: pass --yes --plan-sha256` | the gate | re-run `plan`, copy the hash, pass it to `apply` |
-| `plan has blockers` | metadata missing or conflicting, or a stale discovery after `metadata --apply` | run `metadata --apply` if needed, re-run `discover`, re-run `recommend` |
-| `a campaign named ... already exists` | name collision | rename in the plan (re-run `recommend` with `--name`), or resume that run's manifest |
-| `already holds a run` | `recommend` into a directory that has a `run-manifest.json` | pass `--out <new dir>` |
-| `already holds a different run` | `--resume` or `--out` points at another run's manifest | resume with that run's own plan and manifest, or choose a new `--out` |
-| `this run was torn down` | `--resume` on a manifest that teardown started or finished | re-run `teardown` if it was interrupted, then start a fresh run with `recommend --out <new dir>` |
-| `not gitignored` | the run directory is inside a git repository that does not ignore it | add `next-campaigns-create-runs/` to `.gitignore`, or pass `--out` outside the repository |
-| `cannot confirm ... is safe to write` | a `.git` directory was found but git could not be asked | install git, or pass `--out` outside the repository |
-| offers POST returns 404/405 | store's Offers API not live | campaign, packages and shipping are created; build offers in the campaign's Offers tab in the dashboard |
-| `--offers-available cannot apply` from `recommend` | the discovery says this store answers 404/405 on the offers endpoint, so the plan carries no offers to switch off | drop the flag; the offers are a dashboard hand-off on this store, so switch them off in the dashboard |
-| `landed prices still describe them as live` from `apply`, or the same warning from `plan` | an offer's `available` was set to false by hand and the landed rows were not recomputed | `reland --plan <file>`, show the operator the new tables, approve the new hash |
-| `already holds a run` and `changes only through edit (set_offer_available)` from `reland` | the plan is bound to a run, so rewriting it would break `--resume`, `verify` and `teardown` | change availability after apply with `edit set_offer_available` (Phase 7) |
-| any other `landed row ...` refusal from `apply`, `plan` or `reland` on a plan with offers switched off | the plan's rows cannot be recomputed in place at all (hand-edited prices, a scope covering part of a row, two offers tied on one row), independent of availability | fix the named row's offers or packages in the plan, or start over with a fresh `recommend`; `reland` will not guess |
-| `this store ignored available=false on create (build predates the 2026-10-14 platform release); paused with a PATCH and read back` | the store's build created the offer live despite `available: false`; the backstop PATCH switched it off and the manifest records `available_patched: true` | nothing to fix for this run; tell the operator the offer was briefly live. The store needs a build with the fix |
-| `was created and is LIVE, but pausing it returned <status>` | the store ignored `available: false` on create and the backstop PATCH failed | the offer is taking orders at its discount: re-run `apply --resume` (or the same `edit`) to try the pause again, or switch it off in the dashboard at once |
-| image PUT returns 404/405 | store's build predates package images | everything is created; packages keep the catalogue image, set overrides in the dashboard |
-| image PUT rejected (`image_status: failed`) | bad `src`, unreachable URL, wrong type, over 10 MB or 25 MP | terminal: `--resume` cannot help, the hash pins the `src`; fix in the dashboard, or teardown and recreate |
-| `verify` fails `package ... image` | the catalogue image fetch failed silently at create | add an `image.src` override and recreate, or set it in the dashboard and accept the row |
-| checkout `calculate` rows off by exactly the shipping price | the live free-shipping offer's condition or scope does not match the plan; or, on a store without the Offers API, the free-shipping offer was built in the dashboard as the handoff said, and the plan (which verify checks) has none | check the offer in the dashboard; the plan's condition is what verify expects. On a store without the Offers API this row is expected: prove the dashboard offer with your own `calculate` probes at the threshold and one below it |
-| `campaign offers match the plan` fails | an offer was added to the campaign outside this run, usually in the dashboard | remove it, or treat the pricing as unproven: verify cannot isolate the plan's offers while it exists. The report's `sections` show the fields this run owns separately |
-| `NOT APPLIED: nothing was written` from `edit` | the edit gate: no `--yes`, a hash that is not the one this preview printed, or no `--live-traffic` | show the operator the preview, ask, then pass the hash it printed with `--live-traffic yes` or `no` |
-| `cannot be edited in place: <field>` | the request has no in-place route | tell the operator which field it is, then take it to the update path (U3); teardown and recreate only when that refuses too |
-| `would no longer share one price`, `would cover only some of its packages`, or `both apply at N%` | the edit leaves a shape the plan's landed prices cannot describe | reprice a product's variants together, scope an offer to the whole row, or give the offers different percentages; otherwise a fresh `recommend`, which means teardown and recreate |
-| `is ... live, ... in the plan` on `edit` | the object was changed outside this skill, usually in the dashboard | put the value back, or take the change through `diff`, which reconciles a dashboard change instead of refusing it; edit will not overwrite a change it cannot account for |
-| `does not carry its full condition` or `does not carry available` | this store's read of the offer omits a field the write depends on | the change cannot be proven here; make it in the dashboard |
-| `is not something this run created` or `did not create` on `edit` | the edit names a package or offer the manifest does not own | edit never touches it; change it in the dashboard |
-| `changed since it was read`, `returned <status>; not retried`, or `not the intended state` during an edit | the edit stopped partway; it never retries a write | read the message to the operator, then either re-run the same `edit` to finish or `edit --undo <receipt>` to roll back (Phase 7) |
-| `an in-place edit of this run is unfinished` | `verify`, `apply --resume`, `diff`, `update` or a second edit while one is half done | finish or undo that edit first |
-| `neither its saved before-image nor this edit's result` on `--undo` | someone changed the object after the edit stopped | rollback will not guess: set it by hand to one or the other in the dashboard, then re-run the undo |
-| `its receipt cannot be read` | the `edit-<n>-receipt.json` of an unfinished edit is missing | restore the file to the run directory; it holds the before-images and the identity of anything the edit created |
-| `offer ... journalled` fails | apply stopped partway through the offers, so later ones were never created | `apply ... --resume <manifest>` |
-| `offer ... free-shipping coverage` fails | no landed row sits at the threshold or just below it, another free-shipping offer would free those carts anyway, or the shipping price is too small for calculate to tell free from paid | add the missing landed row, drop the overlapping offer, or prove the threshold with your own calculate probes |
-| apply stopped mid-run | any non-2xx | `apply ... --resume <manifest>` after fixing, or `teardown` |
-| `pending shipping method ... matches N remote entries` on resume | a shipping create lost its response, and the entries left on that code do not settle which one it made: none at the planned price (edited, or no readable price in the campaign currency), or two or more at it | check the campaign's shipping methods in the dashboard, delete the stray entry or restore its price, then resume |
-| verify case `shipping method ... not created` | apply stopped before that shipping method, so the rows priced with it cannot be proven | `apply ... --resume <manifest>`, then verify again |
-| `identity mismatch` on teardown | the manifest does not match what is live | do not force; investigate which campaign the manifest points at |
-
-Update path (full refusal table with the engine's own wording in
-[`references/update-path.md`](references/update-path.md)):
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `another next-campaigns-create.sh command holds this run directory` | a second command on the same run, or a `.run.lock` left by a killed process | wait for it to finish; if that pid is gone, delete the named lock file by hand, only after confirming no command is running |
-| `an update is in progress; finish it with update --resume` | `active_update` is on the manifest, so `diff`, `verify`, `teardown`, `edit` and `apply --resume` all refuse | `update --resume` with the same change set and hash, or `update --settle` when it cannot finish |
-| `campaign changed since you reviewed the diff; re-run diff` | the store moved between the diff and the update, a dashboard image change included | re-run `diff`, review the new change set, approve that one |
-| `conflicting edits: the store changed what you changed` | base, candidate and store all differ on one field | set the candidate to the store's value to keep it, or put the store back to the base value, then diff again |
-| `the campaign carries object(s) this run does not own` | a package, shipping method or offer added outside this run. Saving an offer in the dashboard adds a package for each product it selects that the campaign did not have | remove it in the dashboard, or adopt the campaign into a fresh run directory and edit that plan |
-| `cannot be deleted: the store changed it since the base plan` | the object to be deleted is not what the plan recorded, so the baseline hash would not have caught it | review the printed values with the operator, then re-run `diff --delete-changed <section>:<key>` |
-| `cannot be deleted while live offer(s) ... scope it` | a package a surviving offer still covers; the API refuses that delete | narrow or delete those offers in their own update first, then delete the package |
-| `would set the name ... which live offer N still holds at that point` | two offers swapping a name or a voucher code; they are unique per campaign | do it as 2 updates through a temporary name, or reorder so the offer holding it changes first |
-| `is scoped to all_packages` on `adopt` | a live offer a plan cannot represent, because it would also cover packages created later | re-run `adopt` with the printed `--convert-scope <offer_id>` after the operator approves pinning it, or narrow the offer in the dashboard |
-| `is a count offer whose threshold reads back as ...` on `adopt` | a threshold that is missing or not a whole number; the engine never guesses one | read it in the dashboard, correct the offer there, then adopt again |
-| other `adopt` blockers (two packages on one variant, two methods on one code, duplicate offer names, a validator error) | the campaign is in a state a plan cannot describe | fix it in the dashboard, then adopt again; no manifest was written |
-| `this change set deletes object(s) ... and --allow-delete was not passed` | the second gate | re-read the DELETE steps with the operator, then add `--allow-delete` to the same command |
-| `this change set has already been applied` | the same change set run twice | run `diff` again for the next change |
-| `the canonical plan has been edited in place` | `campaign-plan.json` was edited directly instead of a copy | restore it from an archive in the run directory (they are byte copies), then diff again |
-| `--plan is the canonical plan itself` | `diff` was handed the base plan | pass the edited copy, `campaign-plan.next.json` |
-| `op N: ... returned 4xx ... nothing after it was sent` | the store rejected that write | fix the cause and `update --resume`, or close the update with `update --settle` and diff the remainder |
-| `the campaign is not in the state this interrupted update left it in` | the campaign was edited while the update was not running, so resuming would overwrite that edit | review the named values, then `update --settle` and run a fresh diff |
-| `this run's plan promotion was interrupted and the merged plan it promotes to ... is gone` | the merged plan archive was deleted mid-promotion | restore that file (the change set names it in `merged_plan_file`) and run the command again; promotion finishes itself |
-| `teardown deletes what this run created` | `teardown` on an adopted campaign | reduce it with `update --allow-delete`; delete the campaign itself in the dashboard |
-| `was adopted from an existing campaign, not created by a run` | `apply --resume` or `edit` on an adopted manifest | change an adopted campaign with `diff` and `update` |
-
----
-
-## Invariants
-
-The offer-construction rules below apply to `recommend` and `apply`. Clone
-preserves existing offer semantics, including `all_packages`.
-
-- Never scope a tier offer to `all_packages`; always name the hero package ids.
-- Never create quantity packages (`2x ...`); tiers are offers.
-- Never encode buy-X-get-Y as a free-unit or Nth-unit-free field; label the
-  percentage approximation and the repeat / mixed-price limits.
-- Never scope a 100% gift offer to hero packages, and never apply
-  `price_rounding` to it.
-- Never invent a min-spend condition, a split condition/benefit package list,
-  or an Offers API auto-add. Those are platform gaps; say so in the handoff.
-- Never infer CTC or the anchor price; both come from the operator.
-- One package per variant and one campaign shipping method per store code.
-  A price difference is an offer or voucher, shipping included. An upsell
-  reuses the package its variant already has; a bump must be a variant no other
-  package uses.
-- One voucher per upsell product and percentage, scoped to every variant
-  package of that product.
-- A full-price package sold after the order is `--post-purchase`, never a
-  bump.
-- Never infer a price in an additional currency. It comes from a prices file the
-  operator supplies, or it is the store's forex price and the plan says so.
-- An additional currency is priced on every package and shipping method or on
-  none. Never send `recalculate_prices: true`.
-- Never remove a currency from a campaign without telling the operator that it
-  deletes that currency's prices everywhere, hand-set ones included.
-- Never touch a campaign the run manifest does not own, under any flag. `adopt`
-  is the only way ownership is taken, by campaign id, and only after the
-  operator has confirmed the id, the name and the created_at of the campaign
-  being adopted. Edit changes and teardown deletes only what this run created,
-  after reading each object back and checking its identity. An offer the
-  manifest does not record is listed to the operator and left alone.
-- Never resolve a campaign by name without confirming its id. Campaign names are
-  not unique on a store, and `adopt` takes an id for that reason.
-- Offer an in-place edit before teardown for a field change on a campaign this
-  skill created, and the update path for anything the edit ops do not cover.
-  Offer teardown only when both refuse, and name the field.
-- Never mutate the clone source. Clone creates a new destination campaign and
-  the source id is refused as a delete or rename target.
-- Never apply an edit without showing the operator its preview and asking
-  whether shoppers are on the campaign. Never reuse an edit hash.
-- Never retry an edit write, and never delete as part of an edit. An offer is
-  paused.
-- Never create live an offer the plan marks off. A switched-off offer goes out
-  with `available: false` on its POST; the PATCH after it is only a backstop
-  for a store that ignored the field, never the way an offer is switched off.
-- Campaign reachability and offer availability are separate facts. A campaign
-  exists and answers its api_key whatever its offers say; never report a
-  campaign as live, or its offers as on, without reading each offer's
-  `available`.
-- Landed prices always describe the cart as it is now. A switched-off offer's
-  discount is not in them; the prices once resumed are a separate table, never
-  the approved landed prices.
-- Keep every `edit-<n>-receipt.json`. It is the before-image an undo replays.
-- Never PUT an image on a package the run manifest does not own, and never use
-  the DELETE image route. Removing an image is a dashboard action; `diff` warns
-  and sends nothing.
-- Never edit `campaign-plan.json` in place by hand once a run manifest exists.
-  It is hash-bound to the manifest and is the only record of the state a diff
-  compares against. Operator edits go in a copy, by convention
-  `campaign-plan.next.json`; `edit` and a completed `update` are the only things
-  that rewrite the canonical plan, and both move the manifest's hash with it.
-  Before `apply`, a hand edit of an offer's `available` is always followed by
-  `reland --plan`, and the hash it prints is the one approved.
-- Never run `update` with a change-set hash other than the one the latest `diff`
-  printed, and never with a `--plan` other than the merged plan file that same
-  diff wrote.
-- Never pass `--allow-delete` or `--delete-changed` before the operator has
-  seen the DELETE steps those flags approve, named one by one.
-- Never delete a `.run.lock` without confirming with the operator that no
-  command is running. The engine removes its own lock when it exits and never
-  decides on its own that another process is gone.
-- Never put base64 in a plan. A package image is an https URL, and it should be a
-  durable public one: whatever goes in `src` is printed at the gate and stored in
-  the plan and the manifest.
-- Never print or paste the Admin token or the full campaign api_key.
-- A token that reached a chat or ticket is rotated after the work.
-- Never edit an existing metadata definition. `metadata --apply` only creates
-  missing ones.
-
----
-
-## Output files
-
-`discover` writes to `./next-campaigns-create-runs/<subdomain>/` under the current
-working directory. `adopt` writes to
-`./next-campaigns-create-runs/<subdomain>-<campaign_id>/`. `recommend` writes
-next to the discovery file it reads; `apply` and `verify` write next to the plan
-file; `diff` writes into the run directory. `clone` writes to
-`./next-campaigns-create-runs/<subdomain>/clone-<source_id>/`, with its
-verification report beside the manifest. `--out` overrides each. `edit`
-rewrites the canonical plan in place and writes its receipts next to the
-manifest. `reland` rewrites the plan file it is given in place, keeps the
-previous bytes as `<plan>.before-reland-<sha12>.json` beside it, and refuses when a
-`run-manifest.json` sits beside that plan.
-
-| File | Written by | Holds |
-|---|---|---|
-| `discovery.json` | `discover` | the store snapshot: catalogue, gateway groups, shipping methods, existing campaigns, the Offers API probe and the metadata audit |
-| `campaign-plan.json` | `recommend`, `adopt`, `reland` (before apply only), then every `edit` and `update` | the run's canonical plan: the desired state of the campaign. `recommend` writes what `apply` will create; `reland` rewrites its landed prices after offers were switched off by hand; `adopt` writes what is already live; an `edit` rewrites it with the fields it changed and the landed prices recomputed; a completed `update` promotes the merged plan onto it |
-| `campaign-plan.next.json` | you, by convention | the operator's working copy, the only file `diff` reads edits from. Input only: nothing promotes it |
-| `campaign-edit.json` | you, in Phase 7 | the operations of one in-place edit |
-| `change-set.json` | `diff` | the reviewed change set: every op in order with its body, before and after, the preserved values, the plan-only differences, the warnings, the baseline snapshot and its hash, and the merged plan (`references/admin-api-contract.md` lists every key). Its own SHA-256 is the approval token for `update` |
-| `campaign-plan.<sha8>.json` | `diff`, and promotion | two kinds, both byte copies: the merged plan `diff` wrote and `update --plan` takes, and the previous canonical plan archived by each promotion. The 8 characters are the start of that plan's SHA-256 |
-| `run-manifest.json` | `apply`, `adopt`, `clone`, `edit`, `update` | every id this run owns and its status (with `prices_status` on a package or shipping method whose fixed additional-currency prices `apply` set), the campaign api_key, and for an adopted run `origin: "adopted"` with `adopted_at` and `adopted_from_campaign_id`. An offer the store ignored `available: false` on carries `available_patched: true`. An edit in flight adds `pending_edit`; a finished one adds an `edits[]` entry. An update in flight adds `active_update` and an op journal; a completed one adds a `history[]` entry. A clone run has `kind: "clone"`, `plan_sha256: null`, the approval document, `clone_request`, `rename`, `inventory_complete` and `parity` |
-| `edit-<n>-receipt.json` | `edit` | the before-image of every object the edit wrote, the plan before and after, and the approval it ran under; what `--undo` replays |
-| `edit-<n>-rollback.json` | `edit --undo` on an unfinished edit | what the rollback did and the plan it left |
-| `verify-report.json` | `verify` | every read-back and cart check, with PASS, FAIL, INFO or UNVERIFIED |
-| `.run.lock` | every command that can write the run directory, `edit` included | the pid and start time of the command holding this run. Removed when it exits, and only by hand when it was killed |
-
-One directory per campaign run. `recommend` refuses a directory that already
-holds a `run-manifest.json` (pass `--out <new dir>` for a second campaign on the
-same store), `adopt` refuses the same thing, and a resume refuses a destination
-holding a different run.
-
-If the directory is inside a git repository it must be gitignored, or the
-engine refuses to write, because the manifest holds the campaign api_key.
-`run-manifest.json` is written atomically with mode 600 and is the only file
-holding a live secret.
-
----
-
-## Staying up to date
-
-- The installed version is the `version:` line in this file's frontmatter, also
-  printed by `bash <skill-dir>/next-campaigns-create.sh --version`.
-- `bash <skill-dir>/next-campaigns-create.sh check-update` compares it with the
-  published version and prints the update command for this copy (Phase 0 runs
-  it). Add `--no-cache` to skip the one-day cache.
-- From a checkout of `NextCommerceCo/skills`,
-  `git pull --ff-only && ./skills.sh status` reports `stale` when a newer
-  version exists, and
-  `./skills.sh install <claude|codex|agents|all> next-campaigns-create` updates
-  it. Use `--force` only after reviewing a `modified` row.
-- Without a checkout, run `npx skills update`.
-- To check for a newer version without a checkout, compare `--version` with the
-  `version` of the `next-campaigns-create` entry in
-  https://raw.githubusercontent.com/NextCommerceCo/skills/main/skills.json.
-- Versions before 0.6.0 shipped as `next-create-campaign`. The installer does
-  not update or remove a copy under that name: install `next-campaigns-create`,
-  then delete the old directory (`~/.claude/skills/next-create-campaign`,
-  `~/.codex/skills/next-create-campaign` or `~/.agents/skills/next-create-campaign`).
-  A 0.5.0 copy's `check-update` looks up the old name, which is no longer in the
-  catalog, so it reports that it could not check rather than naming 0.6.0.
-  The launcher is now `next-campaigns-create.sh`, `discover` defaults to
-  `./next-campaigns-create-runs/`, and the interpreter override is
-  `NEXT_CAMPAIGNS_CREATE_PYTHON`. An existing `next-create-campaign-runs/`
-  directory still works when its files are passed by path, as long as it stays
-  gitignored.
-- Release notes and breaking changes live in the merged pull request that
-  carried each version bump, titled `next-campaigns-create X.Y.Z: ...` from
-  0.6.0 and `next-create-campaign X.Y.Z: ...` before that (the first one is
-  `Add next-create-campaign public skill`). They are listed at
-  https://github.com/NextCommerceCo/skills/pulls?q=is%3Apr+is%3Amerged+next-campaigns-create
-  (0.6.0 onward) and
-  https://github.com/NextCommerceCo/skills/pulls?q=is%3Apr+is%3Amerged+next-create-campaign
-  (earlier versions).
-- There are no tags or releases. Copies older than 0.5.0 do not have
-  `check-update`; they need one manual update before it starts working.
-
----
-
 ## References
 
-- [`references/offer-doctrine.md`](references/offer-doctrine.md): the offer
-  rules `recommend` encodes, including the section "Metadata definitions".
-- [`references/admin-api-contract.md`](references/admin-api-contract.md): the
-  API contract the engine implements, the update and in-place-edit semantics,
-  and the file schemas for the plan, the manifest, the edit file, the receipts
-  and the change set.
+Load each file at the step named here, not up front.
+
+- [`references/offer-doctrine.md`](references/offer-doctrine.md): the one
+  written copy of the offer mechanics `recommend` encodes (cost-to-consumer,
+  the standard tiers, buy-X-get-Y, gift with purchase, vouchers, naming and
+  scoping, rounding and stacking, metadata definitions). Load it in Phase 3,
+  before asking the offer questions.
+- [`references/worked-examples.md`](references/worked-examples.md): worked
+  numbers for each offer kind, switched-off offers and clone. Load it when
+  explaining a landed price to the operator.
+- [`references/invariants.md`](references/invariants.md): the rules that hold
+  on every path. Load it before any approval gate: Phase 4, the Phase 7 edit
+  preview, U4 and the clone preview.
+- [`references/failure-modes.md`](references/failure-modes.md): every refusal
+  and error by its message, with cause and fix. Load it when a command exits
+  non-zero or `verify` reports FAIL.
 - [`references/update-path.md`](references/update-path.md): the full update
   procedure, U1 to U6, with the plan edit for each kind of change, every
-  refusal, and the rule for choosing between that path and `edit`.
-- [`references/worked-examples.md`](references/worked-examples.md): worked
-  numbers for quantity, buy-X-get-Y and gift-with-purchase.
+  refusal, and the rule for choosing between that path and `edit`. Load it
+  before `adopt` or `diff`.
+- [`references/admin-api-contract.md`](references/admin-api-contract.md): the
+  API contract the engine implements, the requests each subcommand sends, the
+  update and in-place-edit semantics, and every file a run writes, with the
+  schemas for the plan, the manifest, the edit file, the receipts and the change
+  set. Load it when a request, a field or a run file needs explaining.
+- [`references/updating.md`](references/updating.md): updating the skill,
+  release notes, and the old `next-create-campaign` name. Load it when the
+  operator asks how to update.
 - [`examples/campaign-plan.example.json`](examples/campaign-plan.example.json):
   an example of the plan `recommend` writes.
 - Campaigns Admin API: https://developers.nextcommerce.com/docs/campaigns/admin-api
 - Admin API permissions: https://developers.nextcommerce.com/docs/admin-api/permissions
-
-| Subcommand | Method | Endpoint |
-|---|---|---|
-| `discover` | GET | `/api/admin/store/`, `/api/admin/gateway-groups/`, `/api/admin/shipping-methods/`, `/api/admin/products/`, `/api/admin/campaigns/`, `/api/admin/campaigns/{id}/offers/` (the Offers API probe), `/api/admin/metadata/` |
-| `metadata --apply` | POST | `/api/admin/metadata/` |
-| `reland` | none | rewrites the plan's `landed_prices` locally. No requests |
-| `apply` | POST, PUT, GET, PATCH | rows 1 to 5 and 29 of the write inventory; the GET and the backstop PATCH only on an offer created with `available: false` |
-| `clone` | GET, POST, PATCH | source read-back, clone POST (row 27), optional destination rename (row 28) |
-| `verify` | GET, POST | campaign read-back, then `/api/v1/carts/calculate/` on the Cart API, and `/api/v1/campaigns/?currency=` per currency on a campaign with additional currencies; a clone run skips the Cart API |
-| `edit` | GET, PATCH, POST | read-back, then rows 10 to 12 of the write inventory |
-| `teardown` | GET, DELETE | read-back, then rows 6 to 9 of the write inventory |
-| `adopt` | GET | `/api/admin/campaigns/{id}/`, its `packages/`, `shipping-methods/` and `offers/` lists, then `/api/admin/campaigns/{id}/offers/{offerId}/` for each offer's scope. No writes |
-| `diff` | GET | the same reads as `adopt`. No writes |
-| `update` | PATCH, POST, PUT, DELETE, GET | rows 13 to 22 of the write inventory, plus row 3 (the image PUT) for any package whose image the change set sets, after the same reads and again at the end to refresh the manifest |
-
-API version: `2024-04-01`. The metadata POST is the one request sent without the
-version header; the API gotcha in `references/offer-doctrine.md` explains why.
