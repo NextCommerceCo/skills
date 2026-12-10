@@ -89,7 +89,10 @@ Beside the doctrine:
 - Never put base64 in a plan. A package image is an https URL, and it should be a
   durable public one: whatever goes in `src` is printed at the gate and stored in
   the plan and the manifest.
-- Never print or paste the Admin token or the full campaign api_key.
+- Never print or paste the store's Admin API token: it is a secret. The
+  campaign `api_key` is the public Campaign Cart key and belongs in the funnel
+  config; the engine still leaves it out of its printed output, so hand it over
+  by pointing at the run manifest.
 - A token that reached a chat or ticket is rotated after the work.
 - Never edit an existing metadata definition. `metadata --apply` only creates
   missing ones.

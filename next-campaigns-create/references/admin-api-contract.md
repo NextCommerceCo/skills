@@ -69,7 +69,8 @@ than a bad scheme.
 
 Credential boundary: the Admin token is a full-access store credential. It belongs
 in a gitignored `.env` file and never in funnel pages. The campaign `api_key`
-returned by create is the only credential that is safe in browser code. Rotate any
+returned by create is the public Campaign Cart key: it is meant for the funnel
+config and browser code. The engine still keeps it out of its printed output. Rotate any
 token that has been pasted into a chat or a ticket once the work is done.
 
 ## Endpoints used
@@ -726,16 +727,17 @@ Files live in a run directory:
 - `adopt` defaults to `./next-campaigns-create-runs/<slug>-<campaign_id>/`.
 - `recommend` writes next to the discovery file it reads.
 - `apply` and `verify` write next to the plan file.
-- `reland` rewrites the plan file it is given, in place, and refuses when a
-  `run-manifest.json` sits beside it.
 - `diff` writes into the run directory of the manifest it is given.
 - `clone` defaults to `./next-campaigns-create-runs/<slug>/clone-<source_id>/`,
   with its verification report beside the manifest.
 - `edit` rewrites the canonical plan in place and writes its receipts next to
   the manifest.
-- `reland` keeps the previous bytes as `<plan>.before-reland-<sha12>.json`
-  beside the plan, never overwritten.
-- `--out` overrides the directory for any of them.
+- `reland` rewrites the plan file it is given in place, keeps the previous
+  bytes as `<plan>.before-reland-<sha12>.json` beside it (never overwritten),
+  and refuses when a `run-manifest.json` sits beside the plan.
+- `--out` overrides the directory only for the commands that take it:
+  `discover`, `recommend`, `apply`, `clone`, `verify`, `adopt` and `diff`.
+  `reland`, `edit` and `update` take no `--out`: they update files in place.
 
 One directory holds one campaign run. `recommend` and `adopt` both refuse a
 directory that already holds a `run-manifest.json`. A resume refuses a
@@ -761,8 +763,8 @@ hand after a kill).
   passed to `apply` as `--plan-sha256 <plan-sha256>`.
 - `run-manifest.json`: written by `apply`, `adopt`, `clone`, `edit` and
   `update`. The journal of created ids and the campaign `api_key`.
-  Mode 600 where the OS supports it, written atomically. The only file holding a
-  live secret.
+  Mode 600 where the OS supports it, written atomically. The campaign `api_key`
+  is public by design, and no run file holds the Admin token.
 - `verify-report.json`: the admin read-back checks and the `calculate` cases.
   Each case records `shipping` (`paid`, `free` or `none`), `expected_shipping`,
   `shipping_key` (the method the cart carried, null for an upsell) and the

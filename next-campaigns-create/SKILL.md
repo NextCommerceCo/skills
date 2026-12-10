@@ -944,8 +944,10 @@ Quantity tiers plus a gift is allowed (different package keys).
 
 ### Quantity (A)
 
-`--ctc low|high` with the default `--tiers` builds the doctrine's standard tiers
-("Standard tiers"). Override `--tiers` only when the operator asks.
+Only `--ctc low` creates quantity-tier discounts: with the default `--tiers` it
+builds the doctrine's standard tiers ("Standard tiers"). `--ctc high` creates no
+tiers and sells the hero as a single unit at the anchor price. Override
+`--tiers` only when the operator asks.
 
 Optional: `--gift <variant_id>:<price>[:<qty>]` adds a gift package beside the
 quantity ladder (see Gift below). `--paid-qty` / `--free-qty` on this type is
