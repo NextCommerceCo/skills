@@ -229,7 +229,7 @@ class SectionRosterTest(unittest.TestCase):
         self.assertEqual(body["family"], "promo")
         self.assertEqual(body["spark_section"], "section_on_sale")
 
-    def test_benefits_resolves_with_classification_and_alternate(self):
+    def test_benefits_resolves_to_shipped_value_props(self):
         result = self.infer("benefits3-mobile")
         self.assertEqual(result["spark_section"], "section_value_props")
         self.assertEqual(result["spark_status"], "shipped")
