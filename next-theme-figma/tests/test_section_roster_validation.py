@@ -77,8 +77,8 @@ class SectionRosterValidationTest(unittest.TestCase):
         definitions = (
             ("hero-1", "hero1-desktop", "section_hero", "shipped",
              "partials/section_hero.html"),
-            ("faq-1", "faq1-desktop", "section_faq", "unshipped",
-             "partials/section_faq.html"),
+            ("howto-1", "howto1-desktop", "section_process_steps", "unshipped",
+             "partials/section_process_steps.html"),
             ("reviews-1", "reviews1-desktop", "section_testimonials", "unshipped",
              "partials/section_testimonials.html"),
             ("footer-1", "footer1-desktop", "footer", "chrome",
@@ -176,7 +176,7 @@ class SectionRosterValidationTest(unittest.TestCase):
 
     def test_roster_status_that_contradicts_resolved_section_is_rejected(self):
         cases = (
-            ("section_faq", "shipped", "unshipped"),
+            ("section_process_steps", "shipped", "unshipped"),
             ("section_hero", "unshipped", "shipped"),
             ("section_hero", "chrome", "shipped"),
             ("section_hero", "unmapped", "shipped"),
@@ -238,7 +238,7 @@ class SectionRosterValidationTest(unittest.TestCase):
     def test_unshipped_section_warns_without_error_in_both_modes(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]
-            section["spark_section"] = "section_faq"
+            section["spark_section"] = "section_process_steps"
             section["roster_status"] = "unshipped"
 
         for args in ((), ("--non-strict",)):
@@ -246,7 +246,7 @@ class SectionRosterValidationTest(unittest.TestCase):
                 result = self.run_case(mutate, *args)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
-                    result.stdout.count("targets unshipped Spark section section_faq"),
+                    result.stdout.count("targets unshipped Spark section section_process_steps"),
                     1,
                 )
 

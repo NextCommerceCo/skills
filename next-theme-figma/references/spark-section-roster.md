@@ -13,7 +13,7 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | icons | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | howto | section_process_steps | unshipped | 1 | semantic-rebuild |  |  |
 | compare | section_comparison_table | unshipped | 1 | semantic-rebuild |  |  |
-| faq | section_faq | unshipped | 1 | semantic-rebuild |  |  |
+| faq | section_faq | shipped | 0 | semantic-rebuild |  | up to ten question and answer slots as native details/summary; faq_layout stacked or split |
 | reviews | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
 | testimonials | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
 | ugc | section_testimonials | unshipped | 1 | composed-asset |  | UGC grids usually export as a composed asset |

@@ -98,10 +98,11 @@
       "family": "faq",
       "spark_section": "section_faq",
       "template": "partials/section_faq.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "up to ten question and answer slots as native details/summary; faq_layout stacked or split"
     },
     {
       "family": "reviews",

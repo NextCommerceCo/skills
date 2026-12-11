@@ -23,10 +23,10 @@ SHIPPED = {
     "section_hero", "section_featured_product", "section_featured_products",
     "section_featured_categories", "section_on_sale", "section_promo_banner",
     "section_image_text", "section_text_block", "section_press_logos",
-    "section_value_props",
+    "section_value_props", "section_faq",
 }
 TIER_ONE = {
-    "section_process_steps", "section_comparison_table", "section_faq",
+    "section_process_steps", "section_comparison_table",
     "section_cta_band", "section_testimonials",
 }
 CLASSIFICATIONS = {
