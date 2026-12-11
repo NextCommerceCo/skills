@@ -77,7 +77,7 @@ class SectionRosterValidationTest(unittest.TestCase):
         definitions = (
             ("hero-1", "hero1-desktop", "section_hero", "shipped",
              "partials/section_hero.html"),
-            ("howto-1", "howto1-desktop", "section_process_steps", "unshipped",
+            ("howto-1", "howto1-desktop", "section_process_steps", "shipped",
              "partials/section_process_steps.html"),
             ("compare-1", "compare1-desktop", "section_comparison_table", "unshipped",
              "partials/section_comparison_table.html"),
@@ -136,10 +136,10 @@ class SectionRosterValidationTest(unittest.TestCase):
                 result = self.run_case(self.add_library_sections, *args)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
-                    result.stdout.count("targets unshipped Spark section"), 2
+                    result.stdout.count("targets unshipped Spark section"), 1
                 )
                 self.assertIn(
-                    "roster: 1 shipped, 2 unshipped, 1 chrome, 1 unmapped",
+                    "roster: 2 shipped, 1 unshipped, 1 chrome, 1 unmapped",
                     result.stdout,
                 )
 
@@ -176,7 +176,8 @@ class SectionRosterValidationTest(unittest.TestCase):
 
     def test_roster_status_that_contradicts_resolved_section_is_rejected(self):
         cases = (
-            ("section_process_steps", "shipped", "unshipped"),
+            ("section_comparison_table", "shipped", "unshipped"),
+            ("section_process_steps", "unshipped", "shipped"),
             ("section_hero", "unshipped", "shipped"),
             ("section_hero", "chrome", "shipped"),
             ("section_hero", "unmapped", "shipped"),
@@ -238,7 +239,7 @@ class SectionRosterValidationTest(unittest.TestCase):
     def test_unshipped_section_warns_without_error_in_both_modes(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]
-            section["spark_section"] = "section_process_steps"
+            section["spark_section"] = "section_comparison_table"
             section["roster_status"] = "unshipped"
 
         for args in ((), ("--non-strict",)):
@@ -246,7 +247,7 @@ class SectionRosterValidationTest(unittest.TestCase):
                 result = self.run_case(mutate, *args)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
-                    result.stdout.count("targets unshipped Spark section section_process_steps"),
+                    result.stdout.count("targets unshipped Spark section section_comparison_table"),
                     1,
                 )
 

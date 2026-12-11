@@ -80,10 +80,11 @@
       "family": "howto",
       "spark_section": "section_process_steps",
       "template": "partials/section_process_steps.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "two to five numbered steps (image, title, text) as a row, a list with side numbers, or alternating image and text rows; optional button"
     },
     {
       "family": "compare",

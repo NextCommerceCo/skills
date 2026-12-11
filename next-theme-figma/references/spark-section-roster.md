@@ -11,7 +11,7 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | features | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | benefits | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | icons | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
-| howto | section_process_steps | unshipped | 1 | semantic-rebuild |  |  |
+| howto | section_process_steps | shipped | 0 | semantic-rebuild |  | two to five numbered steps (image, title, text) as a row, a list with side numbers, or alternating image and text rows; optional button |
 | compare | section_comparison_table | unshipped | 1 | semantic-rebuild |  |  |
 | faq | section_faq | shipped | 0 | semantic-rebuild |  | up to ten question and answer slots as native details/summary; faq_layout stacked or split |
 | reviews | section_testimonials | shipped | 0 | semantic-rebuild |  | merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed |
