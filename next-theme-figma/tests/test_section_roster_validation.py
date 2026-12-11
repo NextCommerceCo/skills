@@ -79,8 +79,8 @@ class SectionRosterValidationTest(unittest.TestCase):
              "partials/section_hero.html"),
             ("howto-1", "howto1-desktop", "section_process_steps", "unshipped",
              "partials/section_process_steps.html"),
-            ("reviews-1", "reviews1-desktop", "section_testimonials", "unshipped",
-             "partials/section_testimonials.html"),
+            ("compare-1", "compare1-desktop", "section_comparison_table", "unshipped",
+             "partials/section_comparison_table.html"),
             ("footer-1", "footer1-desktop", "footer", "chrome",
              "partials/footer.html"),
         )

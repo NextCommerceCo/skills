@@ -108,26 +108,28 @@
       "family": "reviews",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed"
     },
     {
       "family": "testimonials",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single"
     },
     {
       "family": "ugc",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "composed-asset",
       "alternates": [],
       "notes": "UGC grids usually export as a composed asset"

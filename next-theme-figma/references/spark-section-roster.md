@@ -14,9 +14,9 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | howto | section_process_steps | unshipped | 1 | semantic-rebuild |  |  |
 | compare | section_comparison_table | unshipped | 1 | semantic-rebuild |  |  |
 | faq | section_faq | shipped | 0 | semantic-rebuild |  | up to ten question and answer slots as native details/summary; faq_layout stacked or split |
-| reviews | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
-| testimonials | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
-| ugc | section_testimonials | unshipped | 1 | composed-asset |  | UGC grids usually export as a composed asset |
+| reviews | section_testimonials | shipped | 0 | semantic-rebuild |  | merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed |
+| testimonials | section_testimonials | shipped | 0 | semantic-rebuild |  | up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single |
+| ugc | section_testimonials | shipped | 0 | composed-asset |  | UGC grids usually export as a composed asset |
 | media | section_press_logos | shipped | 0 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
 | guarantee | section_cta_band | unshipped | 1 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry |
 | bottomcta | section_cta_band | unshipped | 1 | semantic-rebuild |  |  |
