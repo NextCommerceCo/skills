@@ -52,7 +52,7 @@ class SectionRosterTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
-    def run_with_roster_mutation(self, mutate):
+    def run_with_roster_mutation(self, mutate, frame_name="hero1-desktop"):
         with tempfile.TemporaryDirectory() as temp:
             copied = Path(temp) / "next-theme-figma"
             shutil.copytree(FIGMA, copied)
@@ -62,7 +62,7 @@ class SectionRosterTest(unittest.TestCase):
             roster.write_text(json.dumps(body), encoding="utf-8")
             return subprocess.run(
                 ["node", str(copied / "scripts" / "theme-figma.js"),
-                 "infer-section", "hero1-desktop"],
+                 "infer-section", frame_name],
                 text=True,
                 capture_output=True,
             )
@@ -214,6 +214,20 @@ class SectionRosterTest(unittest.TestCase):
         result = self.infer("section_on_sale-desktop")
         self.assertEqual(result["family"], "featured")
         self.assertEqual(result["spark_section"], "section_on_sale")
+
+        # No Spark name sits under two rows in the live roster, so list one
+        # alternate under an earlier and a later row and check the earlier wins.
+        def list_on_sale_twice(roster):
+            families = [entry["family"] for entry in roster["entries"]]
+            self.assertLess(1, families.index("featured"))
+            roster["entries"][1]["alternates"].append("section_on_sale")
+            roster["entries"][-1]["alternates"].append("section_on_sale")
+
+        result = self.run_with_roster_mutation(list_on_sale_twice, "section_on_sale-desktop")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        body = json.loads(result.stdout)
+        self.assertEqual(body["family"], "promo")
+        self.assertEqual(body["spark_section"], "section_on_sale")
 
     def test_benefits_resolves_with_classification_and_alternate(self):
         result = self.infer("benefits3-mobile")
