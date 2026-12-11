@@ -104,7 +104,7 @@
       "classification": "semantic-rebuild",
       "classification_rationale": "Native details/summary questions.",
       "spark_section": "section_faq",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_faq.html",
         "partials": [],
