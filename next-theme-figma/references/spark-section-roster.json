@@ -50,34 +50,31 @@
       "family": "features",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "benefits",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "icons",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "howto",

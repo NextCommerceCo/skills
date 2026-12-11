@@ -23,10 +23,10 @@ SHIPPED = {
     "section_hero", "section_featured_product", "section_featured_products",
     "section_featured_categories", "section_on_sale", "section_promo_banner",
     "section_image_text", "section_text_block", "section_press_logos",
+    "section_value_props",
 }
 TIER_ONE = {
-    "section_value_props", "section_process_steps", "section_comparison_table",
-    "section_benefit_grid", "section_faq",
+    "section_process_steps", "section_comparison_table", "section_faq",
     "section_cta_band", "section_testimonials",
 }
 CLASSIFICATIONS = {
@@ -211,16 +211,16 @@ class SectionRosterTest(unittest.TestCase):
                 self.assertFalse(result["valid_contract_name"])
 
     def test_spark_alternate_uses_first_matching_family_in_file_order(self):
-        result = self.infer("section_benefit_grid-desktop")
-        self.assertEqual(result["family"], "features")
-        self.assertEqual(result["spark_section"], "section_benefit_grid")
+        result = self.infer("section_on_sale-desktop")
+        self.assertEqual(result["family"], "featured")
+        self.assertEqual(result["spark_section"], "section_on_sale")
 
     def test_benefits_resolves_with_classification_and_alternate(self):
         result = self.infer("benefits3-mobile")
         self.assertEqual(result["spark_section"], "section_value_props")
-        self.assertEqual(result["spark_status"], "unshipped")
+        self.assertEqual(result["spark_status"], "shipped")
         self.assertEqual(result["suggested_classification"], "semantic-rebuild")
-        self.assertEqual(result["spark_alternates"], ["section_benefit_grid"])
+        self.assertEqual(result["spark_alternates"], [])
 
     def test_nav_resolves_to_chrome_header(self):
         result = self.infer("nav1-desktop")

@@ -8,9 +8,9 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | promo | section_promo_banner | shipped | 0 | semantic-rebuild |  |  |
 | sticky | section_promo_banner | shipped | 0 | semantic-rebuild |  | sticky bar |
 | text | section_text_block | shipped | 0 | semantic-rebuild |  | standalone heading and rich-text body |
-| features | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
-| benefits | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
-| icons | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
+| features | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
+| benefits | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
+| icons | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | howto | section_process_steps | unshipped | 1 | semantic-rebuild |  |  |
 | compare | section_comparison_table | unshipped | 1 | semantic-rebuild |  |  |
 | faq | section_faq | unshipped | 1 | semantic-rebuild |  |  |
