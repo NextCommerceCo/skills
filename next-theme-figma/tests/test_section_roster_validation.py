@@ -15,6 +15,17 @@ FIXTURES = FIGMA / "tests" / "fixtures"
 SPARK_FIXTURE = FIXTURES / "spark-vone-package.json"
 COMPLETE_FIXTURE = FIXTURES / "complete-package.json"
 VALIDATOR = FIGMA / "scripts" / "theme-figma.js"
+# Every roster family has shipped, so tests of the unshipped path run against
+# a copied skill whose roster marks this one section unshipped again.
+UNSHIPPED_TARGET = "section_comparison_table"
+
+
+def unship(roster):
+    for entry in roster["entries"]:
+        if entry["spark_section"] == UNSHIPPED_TARGET:
+            entry["status"] = "unshipped"
+            entry["tier"] = 1
+            entry.pop("notes", None)
 
 
 class SectionRosterValidationTest(unittest.TestCase):
@@ -58,19 +69,28 @@ class SectionRosterValidationTest(unittest.TestCase):
             target.write_bytes(b"reference")
         return package
 
-    def validate(self, package, *args):
+    def validate(self, package, *args, validator=VALIDATOR):
         return subprocess.run(
-            ["node", str(VALIDATOR), "validate-package", str(package), *args],
+            ["node", str(validator), "validate-package", str(package), *args],
             text=True,
             capture_output=True,
         )
 
-    def run_case(self, mutate, *args, fixture_path=SPARK_FIXTURE):
+    def run_case(self, mutate, *args, fixture_path=SPARK_FIXTURE, roster=None):
         with tempfile.TemporaryDirectory() as temp:
+            validator = VALIDATOR
+            if roster is not None:
+                copied = Path(temp) / "next-theme-figma"
+                shutil.copytree(FIGMA, copied)
+                roster_file = copied / "references" / "spark-section-roster.json"
+                body = json.loads(roster_file.read_text(encoding="utf-8"))
+                roster(body)
+                roster_file.write_text(json.dumps(body), encoding="utf-8")
+                validator = copied / "scripts" / "theme-figma.js"
             fixture = self.load_fixture(fixture_path)
             mutate(fixture)
             package = self.materialize(temp, fixture)
-            return self.validate(package, *args)
+            return self.validate(package, *args, validator=validator)
 
     def add_library_sections(self, fixture):
         base = fixture["sections"]["sections"][0]
@@ -133,7 +153,7 @@ class SectionRosterValidationTest(unittest.TestCase):
     def test_library_named_spark_package_reports_all_roster_counts_in_both_modes(self):
         for args in ((), ("--non-strict",)):
             with self.subTest(args=args):
-                result = self.run_case(self.add_library_sections, *args)
+                result = self.run_case(self.add_library_sections, *args, roster=unship)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
                     result.stdout.count("targets unshipped Spark section"), 1
@@ -176,7 +196,7 @@ class SectionRosterValidationTest(unittest.TestCase):
 
     def test_roster_status_that_contradicts_resolved_section_is_rejected(self):
         cases = (
-            ("section_comparison_table", "shipped", "unshipped"),
+            ("section_comparison_table", "unshipped", "shipped"),
             ("section_process_steps", "unshipped", "shipped"),
             ("section_hero", "unshipped", "shipped"),
             ("section_hero", "chrome", "shipped"),
@@ -236,6 +256,22 @@ class SectionRosterValidationTest(unittest.TestCase):
                 )
                 self.assertNotIn("roster:", pass_line)
 
+    def test_shipped_status_on_an_unshipped_section_is_rejected(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = UNSHIPPED_TARGET
+            section["roster_status"] = "shipped"
+
+        for args in ((), ("--non-strict",)):
+            with self.subTest(args=args):
+                result = self.run_case(mutate, *args, roster=unship)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(
+                    'roster_status "shipped" contradicts the roster '
+                    f"({UNSHIPPED_TARGET} is unshipped)",
+                    result.stdout,
+                )
+
     def test_unshipped_section_warns_without_error_in_both_modes(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]
@@ -244,7 +280,7 @@ class SectionRosterValidationTest(unittest.TestCase):
 
         for args in ((), ("--non-strict",)):
             with self.subTest(args=args):
-                result = self.run_case(mutate, *args)
+                result = self.run_case(mutate, *args, roster=unship)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
                     result.stdout.count("targets unshipped Spark section section_comparison_table"),

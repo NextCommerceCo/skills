@@ -24,11 +24,9 @@ SHIPPED = {
     "section_featured_categories", "section_on_sale", "section_promo_banner",
     "section_image_text", "section_text_block", "section_press_logos",
     "section_value_props", "section_faq", "section_testimonials",
-    "section_cta_band", "section_process_steps",
+    "section_cta_band", "section_process_steps", "section_comparison_table",
 }
-TIER_ONE = {
-    "section_comparison_table",
-}
+TIER_ONE = set()
 CLASSIFICATIONS = {
     "semantic-rebuild", "composed-asset", "background-asset",
     "live-commerce-component", "platform-app-hook", "screenshot-fallback",

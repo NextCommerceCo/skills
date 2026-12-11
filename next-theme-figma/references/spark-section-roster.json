@@ -90,10 +90,11 @@
       "family": "compare",
       "spark_section": "section_comparison_table",
       "template": "partials/section_comparison_table.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "two or three value columns and up to eight rows; yes and no render a check and a cross, other values as text; one column can be highlighted"
     },
     {
       "family": "faq",
