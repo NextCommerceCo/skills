@@ -17,7 +17,7 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | reviews | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
 | testimonials | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
 | ugc | section_testimonials | unshipped | 1 | composed-asset |  | UGC grids usually export as a composed asset |
-| media | section_press_logos | unshipped | 1 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
+| media | section_press_logos | shipped | 0 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
 | guarantee | section_cta_band | unshipped | 1 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry |
 | bottomcta | section_cta_band | unshipped | 1 | semantic-rebuild |  |  |
 | results | section_image_text | shipped | 0 | semantic-rebuild |  |  |

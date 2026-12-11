@@ -1,6 +1,6 @@
 {
   "schema_version": "next-theme-figma/spark-section-roster/v1",
-  "spark_version": "1.6.0",
+  "spark_version": "1.7.0",
   "source": "Spark templates/index.html (shipped includes) and docs/section-roster.md (tiers); The table is advisory for the choice of target: a package author may pick a different roster section (for example an alternate) or leave a section `unmapped`, but `roster_status` must always agree with the roster's status for the chosen `spark_section`; the validator rejects contradictions.",
   "statuses": [
     "shipped",
@@ -138,8 +138,8 @@
       "family": "media",
       "spark_section": "section_press_logos",
       "template": "partials/section_press_logos.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "composed-asset",
       "alternates": [],
       "notes": "press/logo strips; semantic-rebuild when logos are live links"
