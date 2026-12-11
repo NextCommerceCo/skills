@@ -7,7 +7,7 @@
     {
       "id": "next-theme-figma",
       "name": "Theme Figma Handoff",
-      "version": "0.9.4",
+      "version": "0.9.5",
       "path": "next-theme-figma/SKILL.md",
       "domain": "storefronts",
       "description": "Turn a Figma storefront design into a validated, low-inference handoff package for next-theme-dev: sections, assets, geometry, copy, and design tokens.",
@@ -92,7 +92,7 @@
     {
       "id": "next-theme-dev",
       "name": "Theme Development",
-      "version": "1.17.2",
+      "version": "1.17.3",
       "path": "next-theme-dev/SKILL.md",
       "domain": "storefronts",
       "description": "Build, modify, and debug Next Commerce storefront themes: Spark, Intro Bootstrap, Theme Settings, ntk CLI, DTL templates, storefront GraphQL, and builds from Figma or live-site handoff packages.",

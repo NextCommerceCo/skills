@@ -18,8 +18,8 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | testimonials | section_testimonials | shipped | 0 | semantic-rebuild |  | up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single |
 | ugc | section_testimonials | shipped | 0 | composed-asset |  | UGC grids usually export as a composed asset |
 | media | section_press_logos | shipped | 0 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
-| guarantee | section_cta_band | unshipped | 1 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry |
-| bottomcta | section_cta_band | unshipped | 1 | semantic-rebuild |  |  |
+| guarantee | section_cta_band | shipped | 0 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry, with cta_band_badge_image for the seal |
+| bottomcta | section_cta_band | shipped | 0 | semantic-rebuild |  | closing band: heading, line, one button, optional badge and background image; no newsletter form |
 | results | section_image_text | shipped | 0 | semantic-rebuild |  |  |
 | beforeafter | section_image_text | shipped | 0 | composed-asset |  | before/after pairs usually export as one composed asset |
 | science | section_image_text | shipped | 0 | semantic-rebuild |  |  |

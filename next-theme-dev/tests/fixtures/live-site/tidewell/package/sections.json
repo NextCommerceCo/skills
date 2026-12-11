@@ -132,7 +132,7 @@
       "classification": "live-commerce-component",
       "classification_rationale": "Closing CTA band with a price from NEXT.",
       "spark_section": "section_cta_band",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_cta_band.html",
         "partials": [],
