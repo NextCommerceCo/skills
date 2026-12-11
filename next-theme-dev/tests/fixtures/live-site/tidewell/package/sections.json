@@ -78,7 +78,7 @@
       "classification": "semantic-rebuild",
       "classification_rationale": "Three feature cards with inline icons.",
       "spark_section": "section_value_props",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_value_props.html",
         "partials": [],

@@ -134,7 +134,7 @@
       "classification": "semantic-rebuild",
       "classification_rationale": "Heading and a live spec list, below the fold.",
       "spark_section": "section_value_props",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_value_props.html",
         "partials": [],
