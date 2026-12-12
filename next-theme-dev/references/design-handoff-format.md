@@ -478,6 +478,36 @@ Provenance rules match geometry: a capture of the same route and viewport, or
   screenshot at that time (within 0.5 s). Link it to a ledger entry with
   `divergence_id`. A screen recording is optional supporting evidence.
 
+## Upgrading a package across a roster change
+
+A Spark release can ship a section the roster listed as `unshipped`, or retire
+an alternate. A package recorded before that change then fails validation with
+`roster_status "unshipped" contradicts the roster (<section> is shipped)`, or
+with `spark_section '<name>' is not in the Spark section roster` for a retired
+alternate. Both errors end with a pointer to this section. The validator never
+rewrites a package, and a new package that contradicts the roster still fails.
+
+To upgrade a package without losing hand edits:
+
+1. Install the new skills and run `validate`; the errors list every section to
+   change.
+2. In `sections.json`, change only `roster_status` on those sections, to the
+   status the roster now gives. For a retired alternate, also set
+   `spark_section` to its replacement and `implementation_target.template` to
+   the replacement's partial (`partials/<replacement>.html`); the validator
+   rejects a template that still names a retired partial.
+3. Leave every other field and file as it is, then run `validate` again.
+4. A section that moved from `unshipped` to `shipped` changes route: build it
+   inside the shipped partial and its Theme Settings group, not as a new
+   partial. If a partial was already built for it, record which one the store
+   keeps in `platform-divergence-ledger.json`.
+
+Retired alternates:
+
+| Retired `spark_section` | Use instead | Retired in |
+|---|---|---|
+| `section_benefit_grid` | `section_value_props` | next-theme-figma 0.9.2 |
+
 ## Readiness
 
 A section is blocked when any of these applies:

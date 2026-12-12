@@ -175,6 +175,24 @@ Version 1 makes the handoff vocabulary family-neutral and adds explicit theme id
 
 The route, section, asset, and viewport-coverage schema strings remain at v0. Legacy v0 packages are interpreted as Spark with the `web-components` runtime and validate with a deprecation warning when their optional identity fields match that legacy identity. A foreign legacy family or runtime is an error in strict mode; non-strict mode reports it as a warning and accepts the package for migration. This compatibility path will be removed in a future minor release, version 0.5.0 or later, so downstream repositories have at least one release to migrate.
 
+## Upgrading a package across a roster change
+
+When a Spark release ships a section the roster listed as `unshipped`, or
+retires an alternate, a package recorded earlier fails `validate-package` with
+`roster_status "unshipped" contradicts the roster`, or with `spark_section ...
+is not in references/spark-section-roster.json` for a retired alternate. Both
+errors end with a pointer here. The validator never rewrites a package.
+
+Change only `roster_status` on the listed sections in `sections.json`, to the
+status the roster now gives. For a retired alternate, set `spark_section` to
+the replacement and `implementation_target.template` to its partial
+(`section_benefit_grid` became `section_value_props` in 0.9.2, so
+`partials/section_value_props.html`); `validate-package` rejects a template
+that still names a retired partial. Leave every other field as it is, then
+validate again. A section that
+moved to `shipped` is built inside the shipped partial, not as a new one;
+record any partial already built for it in the divergence ledger.
+
 ## Completeness Check
 
 Before handing to `next-theme-dev`, confirm:

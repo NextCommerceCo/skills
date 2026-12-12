@@ -1,6 +1,6 @@
 {
   "schema_version": "next-theme-figma/spark-section-roster/v1",
-  "spark_version": "1.6.0",
+  "spark_version": "1.7.0",
   "source": "Spark templates/index.html (shipped includes) and docs/section-roster.md (tiers); The table is advisory for the choice of target: a package author may pick a different roster section (for example an alternate) or leave a section `unmapped`, but `roster_status` must always agree with the roster's status for the chosen `spark_section`; the validator rejects contradictions.",
   "statuses": [
     "shipped",
@@ -50,34 +50,31 @@
       "family": "features",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "benefits",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "icons",
       "spark_section": "section_value_props",
       "template": "partials/section_value_props.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": [
-        "section_benefit_grid"
-      ]
+      "alternates": [],
+      "notes": "also covers benefit-card grids: value_props_media image with value_props_style card"
     },
     {
       "family": "howto",
@@ -101,45 +98,48 @@
       "family": "faq",
       "spark_section": "section_faq",
       "template": "partials/section_faq.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "up to ten question and answer slots as native details/summary; faq_layout stacked or split"
     },
     {
       "family": "reviews",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed"
     },
     {
       "family": "testimonials",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single"
     },
     {
       "family": "ugc",
       "spark_section": "section_testimonials",
       "template": "partials/section_testimonials.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "composed-asset",
       "alternates": [],
-      "notes": "UGC grids usually export as a composed asset"
+      "notes": "UGC grids usually export as a composed asset. Testimonials renders only items with a quote; an image-only customer-photo grid has no Spark section yet, so record it as unmapped (or Image with Text for one photo) in the divergence ledger"
     },
     {
       "family": "media",
       "spark_section": "section_press_logos",
       "template": "partials/section_press_logos.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "composed-asset",
       "alternates": [],
       "notes": "press/logo strips; semantic-rebuild when logos are live links"
@@ -148,20 +148,21 @@
       "family": "guarantee",
       "spark_section": "section_cta_band",
       "template": "partials/section_cta_band.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
       "alternates": [],
-      "notes": "Spark's roster has no guarantee banner; cta_band is the nearest roster entry"
+      "notes": "Spark's roster has no guarantee banner; cta_band is the nearest roster entry, with cta_band_badge_image for the seal"
     },
     {
       "family": "bottomcta",
       "spark_section": "section_cta_band",
       "template": "partials/section_cta_band.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "closing band: heading, line, one button, optional badge and background image; no newsletter form"
     },
     {
       "family": "results",

@@ -29,6 +29,11 @@ const CLASSIFICATIONS = new Set([
   'screenshot-fallback',
 ]);
 const ROSTER_STATUSES = new Set(['shipped', 'unshipped', 'chrome', 'unmapped']);
+// Spark sections a roster change removed, with the section that replaced each.
+const RETIRED_SECTIONS = new Map([['section_benefit_grid', 'section_value_props']]);
+const ROSTER_UPGRADE_HINT = '; if the package predates this roster, change only the roster '
+  + 'fields, as "Upgrading a package across a roster change" in '
+  + 'references/handoff-manifest.md describes';
 
 const ASSET_PREFIXES = new Set(['img', 'bg', 'img-group']);
 const ASSET_FORMATS = new Set(['png', 'jpg', 'jpeg', 'svg', 'webp']);
@@ -898,6 +903,14 @@ function validatePackage(dir, strict = true) {
       }
       if (!section.route_id) issue(strict, errors, warnings, `${id}: missing route_id`);
       if (!section.implementation_target?.template) issue(strict, errors, warnings, `${id}: missing implementation target template`);
+      for (const [retired, replacement] of RETIRED_SECTIONS) {
+        if (section.implementation_target?.template === `partials/${retired}.html`) {
+          errors.push(
+            `${id}: implementation target template names the retired ${retired}; `
+            + `point it at partials/${replacement}.html${ROSTER_UPGRADE_HINT}`,
+          );
+        }
+      }
 
       const sparkSection = section.spark_section;
       const rosterStatus = section.roster_status;
@@ -922,7 +935,8 @@ function validatePackage(dir, strict = true) {
         if (!rosterMatch) {
           errors.push(
             `${id}: spark_section "${sparkSection}" is not in `
-            + 'references/spark-section-roster.json',
+            + 'references/spark-section-roster.json'
+            + (RETIRED_SECTIONS.has(sparkSection) ? ROSTER_UPGRADE_HINT : ''),
           );
         }
       }
@@ -932,7 +946,9 @@ function validatePackage(dir, strict = true) {
           && rosterStatus !== rosterMatch.entry.status) {
         errors.push(
           `${id}: roster_status "${rosterStatus}" contradicts the roster `
-          + `(${sparkSection} is ${rosterMatch.entry.status})`,
+          + `(${sparkSection} is ${rosterMatch.entry.status})`
+          + (rosterStatus === 'unshipped' && rosterMatch.entry.status === 'shipped'
+            ? ROSTER_UPGRADE_HINT : ''),
         );
       }
 
