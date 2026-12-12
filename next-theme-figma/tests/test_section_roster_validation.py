@@ -174,6 +174,35 @@ class SectionRosterValidationTest(unittest.TestCase):
                         result.stdout,
                     )
 
+    def test_contradiction_from_a_section_shipping_since_points_to_the_upgrade(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_hero"
+            section["roster_status"] = "unshipped"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Upgrading a package across a roster change" in references/handoff-manifest.md',
+                      result.stdout)
+
+    def test_retired_alternate_points_to_the_upgrade(self):
+        def mutate(fixture):
+            fixture["sections"]["sections"][0]["spark_section"] = "section_benefit_grid"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("if the package predates this roster", result.stdout)
+
+    def test_other_contradictions_get_no_upgrade_hint(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_hero"
+            section["roster_status"] = "chrome"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("predates this roster", result.stdout)
+
     def test_roster_status_that_contradicts_resolved_section_is_rejected(self):
         cases = (
             ("section_comparison_table", "shipped", "unshipped"),
