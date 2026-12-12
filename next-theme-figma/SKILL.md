@@ -1,6 +1,6 @@
 ---
 name: next-theme-figma
-version: 0.10.0
+version: 0.10.1
 description: |
   Prepare Figma storefront designs for NEXT Commerce theme
   implementation handoff. Use when auditing, inspecting, extracting assets

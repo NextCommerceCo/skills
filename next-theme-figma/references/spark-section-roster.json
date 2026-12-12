@@ -1,6 +1,6 @@
 {
   "schema_version": "next-theme-figma/spark-section-roster/v1",
-  "spark_version": "1.7.0",
+  "spark_version": "1.8.0",
   "source": "Spark templates/index.html (shipped includes) and docs/section-roster.md (tiers); The table is advisory for the choice of target: a package author may pick a different roster section (for example an alternate) or leave a section `unmapped`, but `roster_status` must always agree with the roster's status for the chosen `spark_section`; the validator rejects contradictions.",
   "statuses": [
     "shipped",
@@ -80,19 +80,21 @@
       "family": "howto",
       "spark_section": "section_process_steps",
       "template": "partials/section_process_steps.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "two to five numbered steps (image, title, text) as a row, a list with side numbers, or alternating image and text rows; optional button"
     },
     {
       "family": "compare",
       "spark_section": "section_comparison_table",
       "template": "partials/section_comparison_table.html",
-      "status": "unshipped",
-      "tier": 1,
+      "status": "shipped",
+      "tier": 0,
       "suggested_classification": "semantic-rebuild",
-      "alternates": []
+      "alternates": [],
+      "notes": "two or three value columns and up to eight rows; yes and no render a check and a cross, other values as text; one column can be highlighted"
     },
     {
       "family": "faq",
