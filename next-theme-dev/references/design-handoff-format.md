@@ -506,7 +506,7 @@ Retired alternates:
 
 | Retired `spark_section` | Use instead | Retired in |
 |---|---|---|
-| `section_benefit_grid` | `section_value_props` | next-theme-figma 0.9.2 |
+| `section_benefit_grid` | `section_value_props` | next-theme-figma 0.10.0 |
 
 ## Readiness
 

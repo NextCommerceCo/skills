@@ -186,7 +186,7 @@ errors end with a pointer here. The validator never rewrites a package.
 Change only `roster_status` on the listed sections in `sections.json`, to the
 status the roster now gives. For a retired alternate, set `spark_section` to
 the replacement and `implementation_target.template` to its partial
-(`section_benefit_grid` became `section_value_props` in 0.9.2, so
+(`section_benefit_grid` became `section_value_props` in 0.10.0, so
 `partials/section_value_props.html`); `validate-package` rejects a template
 that still names a retired partial. Leave every other field as it is, then
 validate again. A section that
