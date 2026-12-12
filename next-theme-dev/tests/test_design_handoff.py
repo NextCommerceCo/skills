@@ -363,6 +363,39 @@ class ValidatorRuleTest(PackageCase):
         self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__("roster_status", "unshipped"))
         self.assert_invalid(package, 'roster_status "unshipped" contradicts the roster (section_hero is shipped)')
 
+    def test_package_from_before_sections_shipped_upgrades_by_status_alone(self):
+        package = self.copy(BLOCKED)
+        shipped_since = {"section_value_props", "section_faq", "section_cta_band"}
+        before = self.load(package, "sections.json")
+
+        def downgrade(body):
+            for section in body["sections"]:
+                if section.get("spark_section") in shipped_since:
+                    section["roster_status"] = "unshipped"
+
+        self.edit(package, "sections.json", downgrade)
+        result = self.assert_invalid(package, "Upgrading a package across a roster change")
+        self.assertEqual(result.stdout.count("if the package predates this roster"), 3)
+
+        self.edit(package, "sections.json", lambda body: [
+            section.__setitem__("roster_status", "shipped") for section in body["sections"]
+            if section.get("spark_section") in shipped_since])
+        self.assertEqual(self.load(package, "sections.json"), before)
+        self.assertIn("STRUCTURE: VALID", self.validate(package).stdout)
+
+    def test_retired_alternate_points_to_the_upgrade(self):
+        package = self.copy()
+        self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__(
+            "spark_section", "section_benefit_grid"))
+        self.assert_invalid(package, "'section_benefit_grid' is not in the Spark section roster; "
+                                     "if the package predates this roster")
+
+    def test_a_contradiction_no_upgrade_explains_gets_no_hint(self):
+        package = self.copy()
+        self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__("roster_status", "chrome"))
+        result = self.assert_invalid(package, 'roster_status "chrome" contradicts the roster')
+        self.assertNotIn("predates this roster", result.stdout)
+
     def test_static_capture_taken_while_motion_ran(self):
         package = self.copy(BLOCKED)
         self.edit(package, "captures.json", lambda body: body["captures"][0].__setitem__("motion", "running"))
