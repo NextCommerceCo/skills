@@ -91,7 +91,7 @@ ROSTER_STATUSES = ("shipped", "unshipped", "chrome", "unmapped")
 # Spark sections a roster change removed, with the section that replaced each.
 RETIRED_SECTIONS = {"section_benefit_grid": "section_value_props"}
 UPGRADE_HINT = (
-    "; if the package predates this roster, update roster_status and spark_section only, as "
+    "; if the package predates this roster, change only the roster fields, as "
     '"Upgrading a package across a roster change" in references/design-handoff-format.md describes'
 )
 ASSET_STATES = ("reference-only", "downloaded", "replacement-needed")
@@ -520,6 +520,13 @@ def validate_sections(package: Package, handoff: dict) -> None:
         target = section.get("implementation_target")
         if not isinstance(target, dict) or not nonempty(target.get("template")):
             result.error(f"{label}: missing implementation_target.template")
+        else:
+            for retired, replacement in RETIRED_SECTIONS.items():
+                if target["template"] == f"partials/{retired}.html":
+                    result.error(
+                        f"{label}: implementation_target.template names the retired {retired}; "
+                        f"point it at partials/{replacement}.html{UPGRADE_HINT}"
+                    )
         refs = section.get("capture_refs")
         if not isinstance(refs, dict) or not any(nonempty(value) for value in refs.values()):
             result.error(f"{label}: capture_refs must name at least one capture of this section")
