@@ -87,6 +87,13 @@ CLASSIFICATIONS = (
     "live-commerce-component", "platform-app-hook", "screenshot-fallback",
 )
 ROSTER_STATUSES = ("shipped", "unshipped", "chrome", "unmapped")
+
+# Spark sections a roster change removed, with the section that replaced each.
+RETIRED_SECTIONS = {"section_benefit_grid": "section_value_props"}
+UPGRADE_HINT = (
+    "; if the package predates this roster, change only the roster fields, as "
+    '"Upgrading a package across a roster change" in references/design-handoff-format.md describes'
+)
 ASSET_STATES = ("reference-only", "downloaded", "replacement-needed")
 REFERENCE_TREATMENTS = ("omit", "rebuild-semantic", "replace-with-store-media")
 MEDIA_TYPES = ("image", "video", "svg", "background-image", "icon", "audio", "embed")
@@ -513,6 +520,13 @@ def validate_sections(package: Package, handoff: dict) -> None:
         target = section.get("implementation_target")
         if not isinstance(target, dict) or not nonempty(target.get("template")):
             result.error(f"{label}: missing implementation_target.template")
+        elif spark:
+            for retired, replacement in RETIRED_SECTIONS.items():
+                if target["template"] == f"partials/{retired}.html":
+                    result.error(
+                        f"{label}: implementation_target.template names the retired {retired}; "
+                        f"point it at partials/{replacement}.html{UPGRADE_HINT}"
+                    )
         refs = section.get("capture_refs")
         if not isinstance(refs, dict) or not any(nonempty(value) for value in refs.values()):
             result.error(f"{label}: capture_refs must name at least one capture of this section")
@@ -531,11 +545,16 @@ def validate_sections(package: Package, handoff: dict) -> None:
         if spark_section and roster is not None:
             entry = roster.get(spark_section)
             if entry is None:
-                result.error(f"{label}: spark_section {spark_section!r} is not in the Spark section roster")
+                result.error(
+                    f"{label}: spark_section {spark_section!r} is not in the Spark section roster"
+                    f"{UPGRADE_HINT if spark_section in RETIRED_SECTIONS else ''}"
+                )
             elif nonempty(status) and status in ROSTER_STATUSES and status != entry.get("status"):
+                upgraded = status == "unshipped" and entry.get("status") == "shipped"
                 result.error(
                     f'{label}: roster_status "{status}" contradicts the roster '
                     f"({spark_section} is {entry.get('status')})"
+                    f"{UPGRADE_HINT if upgraded else ''}"
                 )
 
 

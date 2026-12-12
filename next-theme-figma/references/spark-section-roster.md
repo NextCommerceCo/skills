@@ -8,18 +8,18 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | promo | section_promo_banner | shipped | 0 | semantic-rebuild |  |  |
 | sticky | section_promo_banner | shipped | 0 | semantic-rebuild |  | sticky bar |
 | text | section_text_block | shipped | 0 | semantic-rebuild |  | standalone heading and rich-text body |
-| features | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
-| benefits | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
-| icons | section_value_props | unshipped | 1 | semantic-rebuild | section_benefit_grid |  |
+| features | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
+| benefits | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
+| icons | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | howto | section_process_steps | unshipped | 1 | semantic-rebuild |  |  |
 | compare | section_comparison_table | unshipped | 1 | semantic-rebuild |  |  |
-| faq | section_faq | unshipped | 1 | semantic-rebuild |  |  |
-| reviews | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
-| testimonials | section_testimonials | unshipped | 1 | semantic-rebuild |  |  |
-| ugc | section_testimonials | unshipped | 1 | composed-asset |  | UGC grids usually export as a composed asset |
-| media | section_press_logos | unshipped | 1 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
-| guarantee | section_cta_band | unshipped | 1 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry |
-| bottomcta | section_cta_band | unshipped | 1 | semantic-rebuild |  |  |
+| faq | section_faq | shipped | 0 | semantic-rebuild |  | up to ten question and answer slots as native details/summary; faq_layout stacked or split |
+| reviews | section_testimonials | shipped | 0 | semantic-rebuild |  | merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed |
+| testimonials | section_testimonials | shipped | 0 | semantic-rebuild |  | up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single |
+| ugc | section_testimonials | shipped | 0 | composed-asset |  | UGC grids usually export as a composed asset. Testimonials renders only items with a quote; an image-only customer-photo grid has no Spark section yet, so in sections.json clear the inferred spark_section, set roster_status to unmapped and point implementation_target.template at a partial named after the design section (or route a single photo to Image with Text), then record the missing section as its own divergence-ledger entry |
+| media | section_press_logos | shipped | 0 | composed-asset |  | press/logo strips; semantic-rebuild when logos are live links |
+| guarantee | section_cta_band | shipped | 0 | semantic-rebuild |  | Spark's roster has no guarantee banner; cta_band is the nearest roster entry, with cta_band_badge_image for the seal |
+| bottomcta | section_cta_band | shipped | 0 | semantic-rebuild |  | closing band: heading, line, one button, optional badge and background image; no newsletter form |
 | results | section_image_text | shipped | 0 | semantic-rebuild |  |  |
 | beforeafter | section_image_text | shipped | 0 | composed-asset |  | before/after pairs usually export as one composed asset |
 | science | section_image_text | shipped | 0 | semantic-rebuild |  |  |

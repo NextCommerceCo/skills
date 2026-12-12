@@ -77,10 +77,10 @@ class SectionRosterValidationTest(unittest.TestCase):
         definitions = (
             ("hero-1", "hero1-desktop", "section_hero", "shipped",
              "partials/section_hero.html"),
-            ("faq-1", "faq1-desktop", "section_faq", "unshipped",
-             "partials/section_faq.html"),
-            ("reviews-1", "reviews1-desktop", "section_testimonials", "unshipped",
-             "partials/section_testimonials.html"),
+            ("howto-1", "howto1-desktop", "section_process_steps", "unshipped",
+             "partials/section_process_steps.html"),
+            ("compare-1", "compare1-desktop", "section_comparison_table", "unshipped",
+             "partials/section_comparison_table.html"),
             ("footer-1", "footer1-desktop", "footer", "chrome",
              "partials/footer.html"),
         )
@@ -174,9 +174,59 @@ class SectionRosterValidationTest(unittest.TestCase):
                         result.stdout,
                     )
 
+    def test_contradiction_from_a_section_shipping_since_points_to_the_upgrade(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_hero"
+            section["roster_status"] = "unshipped"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Upgrading a package across a roster change" in references/handoff-manifest.md',
+                      result.stdout)
+
+    def test_retired_alternate_points_to_the_upgrade(self):
+        def mutate(fixture):
+            fixture["sections"]["sections"][0]["spark_section"] = "section_benefit_grid"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("if the package predates this roster", result.stdout)
+
+    def test_retired_alternate_template_must_follow_the_replacement(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_value_props"
+            section["roster_status"] = "shipped"
+            section["implementation_target"] = {"template": "partials/section_benefit_grid.html"}
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("names the retired section_benefit_grid; point it at partials/section_value_props.html",
+                      result.stdout)
+
+    def test_retired_template_is_only_checked_for_spark(self):
+        def mutate(fixture):
+            fixture["handoff"]["target"]["theme_family"] = "custom"
+            fixture["sections"]["sections"][0]["implementation_target"] = {
+                "template": "partials/section_benefit_grid.html"}
+
+        result = self.run_case(mutate)
+        self.assertNotIn("names the retired", result.stdout)
+
+    def test_other_contradictions_get_no_upgrade_hint(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_hero"
+            section["roster_status"] = "chrome"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("predates this roster", result.stdout)
+
     def test_roster_status_that_contradicts_resolved_section_is_rejected(self):
         cases = (
-            ("section_faq", "shipped", "unshipped"),
+            ("section_process_steps", "shipped", "unshipped"),
             ("section_hero", "unshipped", "shipped"),
             ("section_hero", "chrome", "shipped"),
             ("section_hero", "unmapped", "shipped"),
@@ -238,7 +288,7 @@ class SectionRosterValidationTest(unittest.TestCase):
     def test_unshipped_section_warns_without_error_in_both_modes(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]
-            section["spark_section"] = "section_faq"
+            section["spark_section"] = "section_process_steps"
             section["roster_status"] = "unshipped"
 
         for args in ((), ("--non-strict",)):
@@ -246,7 +296,7 @@ class SectionRosterValidationTest(unittest.TestCase):
                 result = self.run_case(mutate, *args)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(
-                    result.stdout.count("targets unshipped Spark section section_faq"),
+                    result.stdout.count("targets unshipped Spark section section_process_steps"),
                     1,
                 )
 

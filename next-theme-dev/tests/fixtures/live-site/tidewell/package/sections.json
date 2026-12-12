@@ -78,7 +78,7 @@
       "classification": "semantic-rebuild",
       "classification_rationale": "Three feature cards with inline icons.",
       "spark_section": "section_value_props",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_value_props.html",
         "partials": [],
@@ -104,7 +104,7 @@
       "classification": "semantic-rebuild",
       "classification_rationale": "Native details/summary questions.",
       "spark_section": "section_faq",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_faq.html",
         "partials": [],
@@ -132,7 +132,7 @@
       "classification": "live-commerce-component",
       "classification_rationale": "Closing CTA band with a price from NEXT.",
       "spark_section": "section_cta_band",
-      "roster_status": "unshipped",
+      "roster_status": "shipped",
       "implementation_target": {
         "template": "partials/section_cta_band.html",
         "partials": [],
