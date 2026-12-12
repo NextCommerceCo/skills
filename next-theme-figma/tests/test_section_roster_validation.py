@@ -213,6 +213,18 @@ class SectionRosterValidationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("if the package predates this roster", result.stdout)
 
+    def test_retired_alternate_template_must_follow_the_replacement(self):
+        def mutate(fixture):
+            section = fixture["sections"]["sections"][0]
+            section["spark_section"] = "section_value_props"
+            section["roster_status"] = "shipped"
+            section["implementation_target"] = {"template": "partials/section_benefit_grid.html"}
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("names the retired section_benefit_grid; point it at partials/section_value_props.html",
+                      result.stdout)
+
     def test_other_contradictions_get_no_upgrade_hint(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]

@@ -390,6 +390,17 @@ class ValidatorRuleTest(PackageCase):
         self.assert_invalid(package, "'section_benefit_grid' is not in the Spark section roster; "
                                      "if the package predates this roster")
 
+    def test_retired_alternate_template_must_follow_the_replacement(self):
+        package = self.copy()
+
+        def retire(body):
+            body["sections"][2]["spark_section"] = "section_value_props"
+            body["sections"][2]["implementation_target"]["template"] = "partials/section_benefit_grid.html"
+
+        self.edit(package, "sections.json", retire)
+        self.assert_invalid(package, "implementation_target.template names the retired section_benefit_grid; "
+                                     "point it at partials/section_value_props.html")
+
     def test_a_contradiction_no_upgrade_explains_gets_no_hint(self):
         package = self.copy()
         self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__("roster_status", "chrome"))
