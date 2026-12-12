@@ -401,6 +401,18 @@ class ValidatorRuleTest(PackageCase):
         self.assert_invalid(package, "implementation_target.template names the retired section_benefit_grid; "
                                      "point it at partials/section_value_props.html")
 
+    def test_retired_template_is_only_checked_for_spark(self):
+        package = self.copy()
+
+        def custom(body):
+            body["target"]["theme_family"] = "custom"
+
+        self.edit(package, "design-handoff.json", custom)
+        self.edit(package, "sections.json", lambda body: body["sections"][2]["implementation_target"].__setitem__(
+            "template", "partials/section_benefit_grid.html"))
+        result = self.validate(package)
+        self.assertNotIn("names the retired", result.stdout)
+
     def test_a_contradiction_no_upgrade_explains_gets_no_hint(self):
         package = self.copy()
         self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__("roster_status", "chrome"))

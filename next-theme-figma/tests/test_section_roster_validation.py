@@ -205,6 +205,15 @@ class SectionRosterValidationTest(unittest.TestCase):
         self.assertIn("names the retired section_benefit_grid; point it at partials/section_value_props.html",
                       result.stdout)
 
+    def test_retired_template_is_only_checked_for_spark(self):
+        def mutate(fixture):
+            fixture["handoff"]["target"]["theme_family"] = "custom"
+            fixture["sections"]["sections"][0]["implementation_target"] = {
+                "template": "partials/section_benefit_grid.html"}
+
+        result = self.run_case(mutate)
+        self.assertNotIn("names the retired", result.stdout)
+
     def test_other_contradictions_get_no_upgrade_hint(self):
         def mutate(fixture):
             section = fixture["sections"]["sections"][0]

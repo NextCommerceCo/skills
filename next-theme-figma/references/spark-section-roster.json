@@ -132,7 +132,7 @@
       "tier": 0,
       "suggested_classification": "composed-asset",
       "alternates": [],
-      "notes": "UGC grids usually export as a composed asset. Testimonials renders only items with a quote; an image-only customer-photo grid has no Spark section yet, so record it as unmapped (or Image with Text for one photo) in the divergence ledger"
+      "notes": "UGC grids usually export as a composed asset. Testimonials renders only items with a quote; an image-only customer-photo grid has no Spark section yet, so set its roster_status to unmapped in sections.json (or route a single photo to Image with Text) and record the missing section as its own divergence-ledger entry"
     },
     {
       "family": "media",

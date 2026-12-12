@@ -904,6 +904,7 @@ function validatePackage(dir, strict = true) {
       if (!section.route_id) issue(strict, errors, warnings, `${id}: missing route_id`);
       if (!section.implementation_target?.template) issue(strict, errors, warnings, `${id}: missing implementation target template`);
       for (const [retired, replacement] of RETIRED_SECTIONS) {
+        if (handoff?.target?.theme_family !== 'spark') break;
         if (section.implementation_target?.template === `partials/${retired}.html`) {
           errors.push(
             `${id}: implementation target template names the retired ${retired}; `

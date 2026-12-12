@@ -520,7 +520,7 @@ def validate_sections(package: Package, handoff: dict) -> None:
         target = section.get("implementation_target")
         if not isinstance(target, dict) or not nonempty(target.get("template")):
             result.error(f"{label}: missing implementation_target.template")
-        else:
+        elif spark:
             for retired, replacement in RETIRED_SECTIONS.items():
                 if target["template"] == f"partials/{retired}.html":
                     result.error(
