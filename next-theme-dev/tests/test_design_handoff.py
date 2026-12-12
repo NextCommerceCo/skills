@@ -363,7 +363,7 @@ class ValidatorRuleTest(PackageCase):
         self.edit(package, "sections.json", lambda body: body["sections"][2].__setitem__("roster_status", "unshipped"))
         self.assert_invalid(package, 'roster_status "unshipped" contradicts the roster (section_hero is shipped)')
 
-    def test_package_from_before_sections_shipped_upgrades_by_status_alone(self):
+    def test_old_package_upgrades_by_status_alone(self):
         package = self.copy(BLOCKED)
         shipped_since = {"section_value_props", "section_faq", "section_cta_band"}
         before = self.load(package, "sections.json")
