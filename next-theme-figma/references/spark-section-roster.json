@@ -94,7 +94,7 @@
       "tier": 0,
       "suggested_classification": "semantic-rebuild",
       "alternates": [],
-      "notes": "two or three value columns and up to eight rows; yes and no render a check and a cross, other values as text; one column can be highlighted"
+      "notes": "two or three value columns and up to six rows; yes and no render a check and a cross, other values as text; one column can be highlighted"
     },
     {
       "family": "faq",

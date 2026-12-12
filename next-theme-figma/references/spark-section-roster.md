@@ -12,7 +12,7 @@ The JSON roster is canonical; this file is generated. Regenerate it with `node <
 | benefits | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | icons | section_value_props | shipped | 0 | semantic-rebuild |  | also covers benefit-card grids: value_props_media image with value_props_style card |
 | howto | section_process_steps | shipped | 0 | semantic-rebuild |  | two to five numbered steps (image, title, text) as a row, a list with side numbers, or alternating image and text rows; optional button |
-| compare | section_comparison_table | shipped | 0 | semantic-rebuild |  | two or three value columns and up to eight rows; yes and no render a check and a cross, other values as text; one column can be highlighted |
+| compare | section_comparison_table | shipped | 0 | semantic-rebuild |  | two or three value columns and up to six rows; yes and no render a check and a cross, other values as text; one column can be highlighted |
 | faq | section_faq | shipped | 0 | semantic-rebuild |  | up to ten question and answer slots as native details/summary; faq_layout stacked or split |
 | reviews | section_testimonials | shipped | 0 | semantic-rebuild |  | merchant-authored quotes only, never labelled verified; verified reviews and aggregate ratings stay with the Reviews app hook home_review_feed |
 | testimonials | section_testimonials | shipped | 0 | semantic-rebuild |  | up to six quote slots with name, detail, photo and 1-5 stars; testimonials_layout grid (scroll-snap row on mobile) or single |
