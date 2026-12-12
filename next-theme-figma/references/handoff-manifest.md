@@ -184,9 +184,12 @@ is not in references/spark-section-roster.json` for a retired alternate. Both
 errors end with a pointer here. The validator never rewrites a package.
 
 Change only `roster_status` on the listed sections in `sections.json`, to the
-status the roster now gives, and set `spark_section` to the replacement for a
-retired alternate (`section_benefit_grid` became `section_value_props` in
-0.9.2). Leave every other field as it is, then validate again. A section that
+status the roster now gives. For a retired alternate, set `spark_section` to
+the replacement and `implementation_target.template` to its partial
+(`section_benefit_grid` became `section_value_props` in 0.9.2, so
+`partials/section_value_props.html`); `validate-package` rejects a template
+that still names a retired partial. Leave every other field as it is, then
+validate again. A section that
 moved to `shipped` is built inside the shipped partial, not as a new one;
 record any partial already built for it in the divergence ledger.
 

@@ -493,7 +493,9 @@ To upgrade a package without losing hand edits:
    change.
 2. In `sections.json`, change only `roster_status` on those sections, to the
    status the roster now gives. For a retired alternate, also set
-   `spark_section` to its replacement.
+   `spark_section` to its replacement and `implementation_target.template` to
+   the replacement's partial (`partials/<replacement>.html`); the validator
+   rejects a template that still names a retired partial.
 3. Leave every other field and file as it is, then run `validate` again.
 4. A section that moved from `unshipped` to `shipped` changes route: build it
    inside the shipped partial and its Theme Settings group, not as a new
