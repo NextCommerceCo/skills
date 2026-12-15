@@ -28,7 +28,9 @@ Cursor, GitHub Copilot, and any other agent that reads markdown.
 Each skill directory holds a `README.md` for the person running it (what it
 does, what you need, how to ask for it) and a `SKILL.md` with the technical
 instructions the agent follows. For design-led theme work, run
-`next-theme-figma` before `next-theme-dev`.
+`next-theme-figma` (Figma source) or `next-theme-design` (live page source)
+before `next-theme-dev`; use `next-theme-migrate` when moving an existing Next
+Commerce store from an Intro Bootstrap or custom theme onto Spark.
 
 ## Quick Start
 

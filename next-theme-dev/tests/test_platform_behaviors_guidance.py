@@ -60,6 +60,9 @@ class PlatformBehaviorsGuidanceTest(unittest.TestCase):
             "Django 4.2",
             "en.default.json",
             "`pay_icons`",
+            "`core:set-storefront`",
+            "`<spark-bundle-builder>`",
+            "`SparkCartClient.addLines`",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, self.behaviors)
@@ -67,7 +70,7 @@ class PlatformBehaviorsGuidanceTest(unittest.TestCase):
             self.assertIn("Check", header)
 
     def test_unsettled_claims_stay_out(self):
-        self.assertNotRegex(self.behaviors, r"(?i)two-part")
+        # Two-part translation keys were settled in Spark 1.10.0 (2026-12-15).
         self.assertNotIn("skip_cache", self.behaviors)
 
 

@@ -1,6 +1,6 @@
 ---
 name: next-theme-dev
-version: 1.17.3
+version: 1.17.4
 description: |
   Next Commerce theme development for Spark, Intro Bootstrap, and custom
   storefront themes. Use when building, modifying, or debugging themes with
@@ -1791,7 +1791,7 @@ Side carts are one of the most common theme customization requests. Start by ide
 
 **Key implementation patterns:**
 
-- **Event bus**: Spark cart components communicate via custom events on `document`: `spark:cart:updated` (after any mutation), `spark:cart:added` (item added), `spark:cart:toggle` (open/close drawer). Other components listen on `document` for these events — no direct component coupling.
+- **Event bus**: Spark cart components communicate via custom events on `document`: `spark:cart:updated` (after any mutation), `spark:cart:added` (item added), `spark:cart:toggle` (open/close drawer). Other components listen on `document` for these events — no direct component coupling. Since Spark 1.10.0, a `<spark-bundle-builder>` add dispatches `spark:cart:added` once with `productId: null`, `quantity` set to the total picked, `source: "bundle"`, and `lines: [{ productPk, quantity }, ...]` — listeners that inspect `productId` must handle `null` and read `lines` instead. Do not replay `spark:cart:added` to wake a lazy-loaded drawer.
 
 - **Cart persistence**: Cart ID stored in both `sessionStorage` (fast access) and a 30-day cookie (cross-tab persistence). On page load, check `sessionStorage` first, fall back to cookie. Always sync both after cart creation. **Never trust a stored cart ID blindly**: a completed checkout closes the cart and expiry kills it, but the stored ID lives on. Mutations against a dead cart return HTTP 200 with `data.addCartLines: null` plus `errors` — code that only checks for a truthy payload fails silently, and the dead ID bricks add-to-cart for the rest of the tab's life. On any mutation failure: discard the stored ID, run `createCart` (it returns the session's current cart — cheap and always valid), and retry once. Simplest robust pattern: skip caching entirely and `createCart` before each mutation, exactly like the platform's own side_cart.js does on every drawer open.
 
