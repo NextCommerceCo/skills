@@ -56,7 +56,7 @@ This skill works with any AI coding tool that can load a markdown file as contex
 | Design-to-theme build and visual/geometry fidelity loop | `references/design-to-theme.md`, `references/geometry-and-readback-gates.md` |
 | Feature implementation recipes (side cart, menus, templates, translations) | `references/task-recipes.md` |
 | Pushing and verifying a theme | `references/deployment-workflow.md`, `references/geometry-and-readback-gates.md` |
-| Publishing / activating a live theme (conditional) | `references/active-theme-publish-and-qa.md` |
+| Pushing to, publishing, or activating the active theme (conditional) | `references/active-theme-publish-and-qa.md` |
 | Optional git-based deploy workflow (`scripts/theme-deploy.py`) | `references/git-theme-workflow.md` |
 | Platform & Spark behaviors, gotchas, and checks | `references/platform-behaviors.md` |
 | Editing an Intro Bootstrap theme (preservation contract) | `references/intro-preservation-contract.md` |
@@ -645,7 +645,7 @@ For concrete implementation recipes (custom page/product templates, navigation m
 
 ## Deployment Workflow
 
-Before pushing a theme, load [`references/deployment-workflow.md`](references/deployment-workflow.md) and [`references/geometry-and-readback-gates.md`](references/geometry-and-readback-gates.md). Load [`references/active-theme-publish-and-qa.md`](references/active-theme-publish-and-qa.md) only when publishing or activating a live theme, and [`references/git-theme-workflow.md`](references/git-theme-workflow.md) only when using the optional git-based deploy script (`scripts/theme-deploy.py`). Always run `make verify-theme` (on Spark) and post-push readback (`scripts/readback-assert.py`) before claiming a push succeeded.
+Before pushing a theme, load [`references/deployment-workflow.md`](references/deployment-workflow.md) and [`references/geometry-and-readback-gates.md`](references/geometry-and-readback-gates.md). Load [`references/active-theme-publish-and-qa.md`](references/active-theme-publish-and-qa.md) only when the target is the active theme (including an ordinary file push to it) or you are activating a theme, and [`references/git-theme-workflow.md`](references/git-theme-workflow.md) only when using the optional git-based deploy script (`scripts/theme-deploy.py`). Always run `make verify-theme` (on Spark) and post-push readback (`scripts/readback-assert.py`) before claiming a push succeeded.
 
 ---
 

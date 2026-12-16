@@ -69,7 +69,7 @@ The executor accepts only a bare subdomain or a `.29next.store` hostname by defa
 
 The executor reads the token only from `NEXT_ADMIN_API_TOKEN` (required scopes: `fulfillment_orders:read`, `fulfillment_orders:write`, `locations:read`). Never paste or echo the token in conversation, CLI arguments, scripts, or results files.
 
-- Check the store's own variable (`{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN`, uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) first, then its line in `./.env` in the user's project directory (not the skill checkout), and only fall back to a general `NEXT_ADMIN_API_TOKEN` if neither is set. That prevents a previous store's exported token from leaking into the next store.
+- Check the store's own variable (`{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN`, uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) first, then its line in `./.env` in the user's project directory (not the skill checkout), and only fall back to a general `NEXT_ADMIN_API_TOKEN` if neither is set and that token belongs to this store. When switching stores in one shell, run `unset NEXT_ADMIN_API_TOKEN` first; otherwise a store with no token of its own picks up the previous store's.
 - If using `./.env`: ensure `.env` is in `.gitignore` if `.git` exists, create/append `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN=`, run `chmod 600 .env`, and have the user paste the token in a text editor and reply "saved".
 - Load only that store's line (never `source .env`) and set `STORE` in the same command as validation **or each executor run** (shell state may not persist between tool calls), then validate store + token + list access in one call:
 
