@@ -1,6 +1,6 @@
 ---
 name: next-theme-dev
-version: 1.17.3
+version: 1.17.4
 description: |
   Next Commerce theme development for Spark, Intro Bootstrap, and custom
   storefront themes. Use when building, modifying, or debugging themes with
@@ -1662,22 +1662,26 @@ Menus support up to 3 levels of nesting. Read the objects reference for all `ite
 
 ### Add Translations
 
-1. Add keys to each locale file in `locales/`:
+1. Add three-part keys (`section.group.key`) to each locale file in `locales/`:
 ```json
 {
   "cart": {
-    "empty_message": "Your cart is empty",
-    "checkout_button": "Proceed to Checkout"
+    "drawer": {
+      "empty_message": "Your cart is empty",
+      "checkout_button": "Proceed to Checkout"
+    }
   }
 }
 ```
 
-2. Use in templates: `{% t "cart.empty_message" %}`
-3. With variables: `{% t "cart.item_count" with count=cart.num_items %}`
+2. Use in templates: `{% t "cart.drawer.empty_message" %}`
+3. With variables: `{% t "cart.drawer.item_count" with count=cart.num_items %}`
 4. Push all changed locale files
 
-Every looked-up key must exist in every locale file. A lookup of an absent
-key switches the rest of the response to the default language; an
+Every looked-up key must exist in every locale file and use three parts (two-part
+keys can render empty on non-default languages and switch the rest of the
+response to the default language; fixed in Spark 1.10.0). A lookup of an absent
+key also switches the rest of the response to the default language; an
 empty-valued key is safe. Give computed keys an empty value in every file. In
 Spark, all locale files must share `locales/en.default.json`'s key shape.
 
@@ -1791,7 +1795,7 @@ Side carts are one of the most common theme customization requests. Start by ide
 
 **Key implementation patterns:**
 
-- **Event bus**: Spark cart components communicate via custom events on `document`: `spark:cart:updated` (after any mutation), `spark:cart:added` (item added), `spark:cart:toggle` (open/close drawer). Other components listen on `document` for these events — no direct component coupling.
+- **Event bus**: Spark cart components communicate via custom events on `document`: `spark:cart:updated` (after any mutation), `spark:cart:added` (item added), `spark:cart:toggle` (open/close drawer). Other components listen on `document` for these events — no direct component coupling. Since Spark 1.10.0, a `<spark-bundle-builder>` add dispatches `spark:cart:added` once with `productId: null`, `quantity` set to the total picked, `source: "bundle"`, and `lines: [{ productPk, quantity }, ...]` — listeners that inspect `productId` must handle `null` and read `lines` instead. Do not replay `spark:cart:added` to wake a lazy-loaded drawer.
 
 - **Cart persistence**: Cart ID stored in both `sessionStorage` (fast access) and a 30-day cookie (cross-tab persistence). On page load, check `sessionStorage` first, fall back to cookie. Always sync both after cart creation. **Never trust a stored cart ID blindly**: a completed checkout closes the cart and expiry kills it, but the stored ID lives on. Mutations against a dead cart return HTTP 200 with `data.addCartLines: null` plus `errors` — code that only checks for a truthy payload fails silently, and the dead ID bricks add-to-cart for the rest of the tab's life. On any mutation failure: discard the stored ID, run `createCart` (it returns the session's current cart — cheap and always valid), and retry once. Simplest robust pattern: skip caching entirely and `createCart` before each mutation, exactly like the platform's own side_cart.js does on every drawer open.
 
