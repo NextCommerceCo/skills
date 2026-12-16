@@ -1,6 +1,6 @@
 ---
 name: next-bulk-fulfill
-version: 1.4.0
+version: 1.4.1
 description: |
   Bulk fulfillment tracking sync — update orders to Fulfilled status with tracking
   numbers from a CSV when the fulfillment provider's automation fails to sync back.
@@ -54,82 +54,35 @@ current one is confirmed.
 ## Admin API Conventions
 
 Before making any store request, use the public Admin API conventions from
-https://developers.nextcommerce.com/docs/admin-api:
+https://developers.nextcommerce.com/docs/admin-api (`https://{subdomain}.29next.store/api/admin/`,
+`Authorization: Bearer $NEXT_ADMIN_API_TOKEN`, `X-29next-API-Version: 2024-04-01`).
+Do not use `/api/v1/...` or `Authorization: Token ...` (they commonly return storefront HTML 404s).
 
-- Base URL: `https://{subdomain}.29next.store/api/admin/`
-- Auth header: `Authorization: Bearer $NEXT_ADMIN_API_TOKEN`
-- Version header: `X-29next-API-Version: 2024-04-01`
+### Step 1: Store & Admin API Access Token
 
-Do not use `/api/v1/...` paths or `Authorization: Token ...`; those are not the
-documented NEXT Admin API convention and commonly return storefront HTML 404
-pages instead of JSON.
+Ask the user for the store subdomain (e.g., `mystore` for `mystore.29next.store`) if not already provided.
 
-### Step 1: Store Subdomain
+The executor reads the token only from `NEXT_ADMIN_API_TOKEN` (required scopes: `fulfillment_orders:read`, `fulfillment_orders:write`). Never paste or echo the token in conversation, CLI arguments, scripts, or results files.
 
-Ask the user:
+- If `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN` (uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) or `NEXT_ADMIN_API_TOKEN` is already set in the environment, use it.
+- Otherwise, store it in `./.env` in the user's project directory (not the skill checkout): ensure `.env` is in `.gitignore` if `.git` exists, create/append `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN=`, run `chmod 600 .env`, and have the user paste the token in a text editor and reply "saved".
+- Load only that line (never `source .env`) in the same command as validation **or each executor run** (shell state may not persist between tool calls), without overwriting an already-exported token, then validate store + token + list access in one call:
 
-> Which store needs fulfillment sync? Provide the subdomain (e.g., `mystore` for mystore.29next.store).
-
-Validate the store exists:
 ```bash
-curl -s -o /dev/null -w "%{http_code}" https://{subdomain}.29next.store/
-```
-
-If the store returns a non-200 status, warn the user and ask them to confirm the subdomain.
-
-Store the base URL: `https://{subdomain}.29next.store/api/admin/`
-
-### Step 2: Admin API Access Token
-
-The executor reads the token only from `NEXT_ADMIN_API_TOKEN`. Scopes:
-`fulfillment_orders:read` and `fulfillment_orders:write` (separate
-permissions). The token never enters conversation, CLI arguments, echoes,
-scripts, or results files.
-
-If the store's variable (naming below) or `NEXT_ADMIN_API_TOKEN` is already in
-the environment, use it. Otherwise tokens live in `.env` in the current
-working directory (the user's project, not the skill checkout) — one line per
-store, named `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN` (caps, hyphens → underscores;
-`herz` → `HERZ_NEXT_ADMIN_API_TOKEN`). The user pastes the token in with a
-text editor, so it never touches the chat.
-
-1. If this directory is a git repository (a `.git` folder is present), make
-   sure `.gitignore` has a `.env` line — add it if missing.
-2. Create the file (or append the store's line), then lock it so only this
-   user can read it (`chmod 600 .env`):
-
-   ```
-   # Next Commerce Admin API tokens — one line per store.
-   HERZ_NEXT_ADMIN_API_TOKEN=
-   ```
-
-3. If the value is empty: have the user open `.env` in a text editor (offer to
-   open it — the file is hidden in file managers), paste the token after `=`,
-   save, and reply "saved".
-4. Load only that line — never `source` the file (it executes content and
-   exports unrelated secrets) — in the same command as the validation curl or
-   executor run, since shell state may not persist between tool commands:
-
-   ```bash
-   NEXT_ADMIN_API_TOKEN="$(grep -m1 '^HERZ_NEXT_ADMIN_API_TOKEN=' .env | cut -d'=' -f2-)"
-   [ -n "$NEXT_ADMIN_API_TOKEN" ] || { echo "no token for herz in .env" >&2; exit 1; }
-   export NEXT_ADMIN_API_TOKEN
-   ```
-
-Validate the key works:
-```bash
-curl -s -w "\n%{http_code}" \
+: "${NEXT_ADMIN_API_TOKEN:=${MYSTORE_NEXT_ADMIN_API_TOKEN:-$(grep -m1 '^MYSTORE_NEXT_ADMIN_API_TOKEN=' .env 2>/dev/null | cut -d'=' -f2-)}}"
+[ -n "$NEXT_ADMIN_API_TOKEN" ] || { echo "no token for mystore in env or .env" >&2; exit 1; }
+export NEXT_ADMIN_API_TOKEN
+curl -sS -w "\n%{http_code}" \
   -H "Authorization: Bearer ${NEXT_ADMIN_API_TOKEN:?NEXT_ADMIN_API_TOKEN is required}" \
   -H "X-29next-API-Version: 2024-04-01" \
   "https://{subdomain}.29next.store/api/admin/fulfillment-orders/?limit=1"
 ```
 
-- `200` = key works, proceed
-- `401` / `403` = bad key or missing scopes, ask user to check
-- `404` with `<!DOCTYPE html>` or "Page not found" = wrong URL convention;
-  re-check `/api/admin/`, `Authorization: Bearer ...`, and the store domain
+- `200` = store, token, and list access valid, proceed
+- `401` / `403` = bad token or missing scopes
+- `404` / non-JSON or connection error = check subdomain, `/api/admin/`, and `Authorization: Bearer ...`
 
-### Step 3: CSV File
+### Step 2: CSV File
 
 Ask the user:
 
