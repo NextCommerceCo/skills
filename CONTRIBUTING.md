@@ -12,7 +12,10 @@ the skill). To add a new skill:
 
 1. Create a directory with a descriptive name (e.g., `next-my-skill/`).
 2. Add a `SKILL.md` with YAML frontmatter (`name`, `version`, `description`,
-   `allowed-tools`) followed by the skill instructions in markdown.
+   `allowed-tools`) followed by the skill instructions in markdown. Keep
+   `SKILL.md` focused on the core path and a top-of-file **Reference Routing**
+   table; put mode-specific workflows, long recipes, and detailed contracts in
+   `references/*.md` so agents load only what the task needs.
 3. Add a "Using This Skill" section that points to the repo install guidance.
 4. Add a `README.md` written for non-technical readers: what the skill does,
    what the person needs, and how to ask for it. Plain language, no code

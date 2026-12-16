@@ -51,7 +51,7 @@ for the work in plain language. For example:
 Two alternatives:
 
 - **No checkout.** The [`skills` CLI](https://github.com/vercel-labs/skills)
-  pulls `SKILL.md` files straight from GitHub:
+  pulls skill packages straight from GitHub:
   `npx skills add NextCommerceCo/skills -g` installs everything for your
   detected agent; add `--skill next-theme-dev` for one skill or `-a codex` to
   target an agent. `npx skills update` refreshes them later.
