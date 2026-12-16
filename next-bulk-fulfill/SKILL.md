@@ -64,12 +64,13 @@ Ask the user for the store subdomain (e.g., `mystore` for `mystore.29next.store`
 
 The executor reads the token only from `NEXT_ADMIN_API_TOKEN` (required scopes: `fulfillment_orders:read`, `fulfillment_orders:write`). Never paste or echo the token in conversation, CLI arguments, scripts, or results files.
 
-- If `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN` (uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) or `NEXT_ADMIN_API_TOKEN` is already set in the environment, use it.
-- Otherwise, store it in `./.env` in the user's project directory (not the skill checkout): ensure `.env` is in `.gitignore` if `.git` exists, create/append `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN=`, run `chmod 600 .env`, and have the user paste the token in a text editor and reply "saved".
-- Load only that line (never `source .env`) in the same command as validation **or each executor run** (shell state may not persist between tool calls), without overwriting an already-exported token, then validate store + token + list access in one call:
+- Check the store's own variable (`{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN`, uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) first, then its line in `./.env` in the user's project directory (not the skill checkout), and only fall back to a general `NEXT_ADMIN_API_TOKEN` if neither is set. That prevents a previous store's exported token from leaking into the next store.
+- If using `./.env`: ensure `.env` is in `.gitignore` if `.git` exists, create/append `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN=`, run `chmod 600 .env`, and have the user paste the token in a text editor and reply "saved".
+- Load only that store's line (never `source .env`) in the same command as validation **or each executor run** (shell state may not persist between tool calls), then validate store + token + list access in one call:
 
 ```bash
-: "${NEXT_ADMIN_API_TOKEN:=${MYSTORE_NEXT_ADMIN_API_TOKEN:-$(grep -m1 '^MYSTORE_NEXT_ADMIN_API_TOKEN=' .env 2>/dev/null | cut -d'=' -f2-)}}"
+STORE_TOKEN="${MYSTORE_NEXT_ADMIN_API_TOKEN:-$(grep -m1 '^MYSTORE_NEXT_ADMIN_API_TOKEN=' .env 2>/dev/null | cut -d'=' -f2-)}"
+NEXT_ADMIN_API_TOKEN="${STORE_TOKEN:-${NEXT_ADMIN_API_TOKEN:-}}"
 [ -n "$NEXT_ADMIN_API_TOKEN" ] || { echo "no token for mystore in env or .env" >&2; exit 1; }
 export NEXT_ADMIN_API_TOKEN
 curl -sS -w "\n%{http_code}" \

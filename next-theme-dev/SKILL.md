@@ -42,7 +42,7 @@ This skill works with any AI coding tool that can load a markdown file as contex
 |------|-----------|
 | **Recommended** | Clone `NextCommerceCo/skills` and run `./skills.sh`; choose your local agent target and this skill. |
 | **No checkout** | Use `npx skills add NextCommerceCo/skills -g --skill next-theme-dev` and add `-a <agent>` when you want a specific agent. |
-| **Fallback** | Load this `SKILL.md` as a system prompt, context file, rule, or chat upload if your tool does not support native skills. |
+| **Fallback** | Load this `SKILL.md` plus any `references/` file it routes to for your task as a system prompt, context file, rule, or chat upload if your tool does not support native skills. |
 | **Version check** | From a source checkout, run `./skills.sh status all next-theme-dev`. `stale` means the installed copy is older, `modified` means equal versions differ, `local-newer` protects a newer installed copy, and `unknown-version` flags a version outside `X.Y.Z`. Review with `dry-run` before refreshing. |
 
 ---
@@ -55,7 +55,9 @@ This skill works with any AI coding tool that can load a markdown file as contex
 | Starting from an empty store (choose Spark, Intro Bootstrap, or custom theme) | `references/greenfield-path.md` |
 | Design-to-theme build and visual/geometry fidelity loop | `references/design-to-theme.md`, `references/geometry-and-readback-gates.md` |
 | Feature implementation recipes (side cart, menus, templates, translations) | `references/task-recipes.md` |
-| Pushing, verifying, and publishing themes | `references/deployment-workflow.md`, `references/active-theme-publish-and-qa.md`, `references/git-theme-workflow.md`, `references/geometry-and-readback-gates.md` |
+| Pushing and verifying a theme | `references/deployment-workflow.md`, `references/geometry-and-readback-gates.md` |
+| Publishing / activating a live theme (conditional) | `references/active-theme-publish-and-qa.md` |
+| Optional git-based deploy workflow (`scripts/theme-deploy.py`) | `references/git-theme-workflow.md` |
 | Platform & Spark behaviors, gotchas, and checks | `references/platform-behaviors.md` |
 | Editing an Intro Bootstrap theme (preservation contract) | `references/intro-preservation-contract.md` |
 
@@ -202,7 +204,7 @@ read. It logs an error, writes nothing and still exits 0, so never script it. A 
 
 ## Implementation-Handoff Entry Contract
 
-When building from a `next-theme-figma` or `next-theme-design` package, load [`references/handoff-entry.md`](references/handoff-entry.md) and [`references/design-handoff-format.md`](references/design-handoff-format.md) before touching theme files. Validate Figma packages (`handoff-manifest.json`) with `theme-figma.js validate-package` and live-site packages (`design-handoff.json`) with `scripts/design-handoff.py validate`, honor their Spark section roster and token/divergence contracts, and never build from an unvalidated handoff.
+When building from a `next-theme-figma` or `next-theme-design` package, load [`references/handoff-entry.md`](references/handoff-entry.md) and [`references/design-handoff-format.md`](references/design-handoff-format.md) before touching theme files. Validate Figma packages (`figma-handoff.json`) with `theme-figma.js validate-package` and live-site packages (`design-handoff.json`) with `scripts/design-handoff.py validate`, honor their Spark section roster and token/divergence contracts, and never build from an unvalidated handoff.
 
 ---
 
@@ -326,21 +328,7 @@ For detailed reference on template tags, objects, filters, and settings types, u
 | Translations / i18n | `https://developers.nextcommerce.com/docs/storefront/themes/translations` |
 | Storefront GraphQL API | `https://developers.nextcommerce.com/docs/storefront/graphql` |
 
-Bundled references in this skill:
-
-| Topic | Reference |
-|-------|-----------|
-| Implementation-handoff entry contract (Figma & live-site dispatch) | `references/handoff-entry.md` |
-| Empty-store greenfield path (Spark, Intro Bootstrap, or custom) | `references/greenfield-path.md` |
-| Design-to-theme build and fidelity workflow | `references/design-to-theme.md` |
-| Feature implementation recipes (templates, menus, i18n, side cart) | `references/task-recipes.md` |
-| Theme deployment workflow | `references/deployment-workflow.md` |
-| Geometry assertion, copy lint, post-push readback, frozen-surface tests | `references/geometry-and-readback-gates.md` |
-| Live-site design handoff package format, scaffolder, and validator | `references/design-handoff-format.md` |
-| Platform and Spark behaviors to design for, each with its check | `references/platform-behaviors.md` |
-| Optional git-based deploy workflow (`scripts/theme-deploy.py`) | `references/git-theme-workflow.md` |
-| Active-theme publish evidence ladder | `references/active-theme-publish-and-qa.md` |
-| Intro Bootstrap preservation contract | `references/intro-preservation-contract.md` |
+Bundled references in this skill are indexed in **Reference Routing** at the top of this file.
 
 If a local `developer-docs` checkout is available, it is useful for source-level docs changes and exact MDX references. Public merchant guidance should still point to `developers.nextcommerce.com`, not local absolute paths.
 
@@ -657,7 +645,7 @@ For concrete implementation recipes (custom page/product templates, navigation m
 
 ## Deployment Workflow
 
-Before pushing or publishing a theme, load [`references/deployment-workflow.md`](references/deployment-workflow.md), [`references/active-theme-publish-and-qa.md`](references/active-theme-publish-and-qa.md), and [`references/git-theme-workflow.md`](references/git-theme-workflow.md). Always run `make verify-theme` (on Spark) and post-push readback (`scripts/readback-assert.py`) before claiming a push succeeded.
+Before pushing a theme, load [`references/deployment-workflow.md`](references/deployment-workflow.md) and [`references/geometry-and-readback-gates.md`](references/geometry-and-readback-gates.md). Load [`references/active-theme-publish-and-qa.md`](references/active-theme-publish-and-qa.md) only when publishing or activating a live theme, and [`references/git-theme-workflow.md`](references/git-theme-workflow.md) only when using the optional git-based deploy script (`scripts/theme-deploy.py`). Always run `make verify-theme` (on Spark) and post-push readback (`scripts/readback-assert.py`) before claiming a push succeeded.
 
 ---
 

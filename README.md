@@ -63,8 +63,9 @@ Two alternatives:
   > AI tool. If a local checkout is not appropriate, use the public
   > `npx skills` installer or load the relevant `SKILL.md` as context.
 
-If your tool has no native skill directory, load the relevant `SKILL.md` as a
-system prompt, context file, rule, or chat upload.
+If your tool has no native skill directory, load the relevant `SKILL.md` (plus
+any `references/` files it routes to for your task) as a system prompt, context
+file, rule, or chat upload.
 
 ## Installer Reference
 

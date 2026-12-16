@@ -6,9 +6,10 @@ description: |
   Admin API behind approval gates: packages, shipping, tiers, BOGO,
   gift-with-purchase, multi-currency prices, and Cart API price checks.
   Returns the campaign api_key and package ids needed for funnel setup.
-  Use when: recommending offer structure, building offers/BOGO/gifts, changing
-  prices, pausing or creating switched-off offers, pricing in another currency,
-  or adopting/cloning a campaign before funnel work.
+  Use when: "create a campaign for {store}", "set up the campaign in the
+  Campaigns App", recommending offer structure, building offers/BOGO/gifts,
+  changing prices, pausing or creating switched-off offers, pricing in another
+  currency, or adopting/cloning a campaign before funnel work.
 allowed-tools:
   - Bash
   - Read
@@ -30,7 +31,7 @@ This skill works with any AI coding tool that can load a markdown file as contex
 |------|-----------|
 | **Recommended** | Clone `NextCommerceCo/skills` and run `./skills.sh`; choose your local agent target and this skill. |
 | **No checkout** | Use `npx skills add NextCommerceCo/skills -g --skill next-campaigns-create` and add `-a <agent>` when you want a specific agent. |
-| **Fallback** | Load this `SKILL.md` as a system prompt, context file, rule, or chat upload if your tool does not support native skills. |
+| **Fallback** | Load this `SKILL.md` plus any `references/` file it routes to for your task as a system prompt, context file, rule, or chat upload if your tool does not support native skills. |
 
 ---
 
@@ -42,8 +43,8 @@ the run manifest and the safety checks. This skill drives it and makes the
 operator decisions the engine refuses to guess.
 
 If this file and the engine ever disagree, the engine wins for behaviour and
-`references/admin-api-contract.md` wins for the API contract. The References
-section at the end says which reference file to load at which step.
+`references/admin-api-contract.md` wins for the API contract. The Reference
+Routing table below says which reference file to load at which step.
 
 ---
 
@@ -1200,41 +1201,11 @@ For targeted field edits on a campaign this skill created (package price, offer 
 
 ---
 
-## References
+## Examples & API Docs
 
-Load each file at the step named here, not up front.
+Bundled `references/` files are indexed in **Reference Routing** at the top of
+this file. Additional examples and platform docs:
 
-- [`references/offer-doctrine.md`](references/offer-doctrine.md): the one
-  written copy of the offer mechanics `recommend` encodes (cost-to-consumer,
-  the standard tiers, buy-X-get-Y, gift with purchase, vouchers, naming and
-  scoping, rounding and stacking, metadata definitions). Load it in Phase 3,
-  before asking the offer questions.
-- [`references/worked-examples.md`](references/worked-examples.md): worked
-  numbers for each offer kind, switched-off offers and clone. Load it when
-  explaining a landed price to the operator.
-- [`references/invariants.md`](references/invariants.md): the rules that hold
-  on every path. Load it before any approval gate: Phase 4, the Phase 7 edit
-  preview, U4 and the clone preview.
-- [`references/failure-modes.md`](references/failure-modes.md): every refusal
-  and error by its message, with cause and fix. Load it when a command exits
-  non-zero or `verify` reports FAIL.
-- [`references/clone.md`](references/clone.md): cloning an existing campaign
-  behind its preview hash gate. Load it before running `clone`.
-- [`references/edit-in-place.md`](references/edit-in-place.md): Phase 7 in-place
-  edits and `--undo` receipts on campaigns this skill created. Load it before
-  running `edit`.
-- [`references/update-path.md`](references/update-path.md): the full update
-  procedure, U1 to U6, with the plan edit for each kind of change, every
-  refusal, and the rule for choosing between that path and `edit`. Load it
-  before `adopt` or `diff`.
-- [`references/admin-api-contract.md`](references/admin-api-contract.md): the
-  API contract the engine implements, the requests each subcommand sends, the
-  update and in-place-edit semantics, and every file a run writes, with the
-  schemas for the plan, the manifest, the edit file, the receipts and the change
-  set. Load it when a request, a field or a run file needs explaining.
-- [`references/updating.md`](references/updating.md): updating the skill,
-  release notes, and the old `next-create-campaign` name. Load it when the
-  operator asks how to update.
 - [`examples/campaign-plan.example.json`](examples/campaign-plan.example.json):
   an example of the plan `recommend` writes.
 - Campaigns Admin API: https://developers.nextcommerce.com/docs/campaigns/admin-api

@@ -87,6 +87,24 @@ class GateReferenceTest(unittest.TestCase):
             "the documented tolerances must match the comparator defaults",
         )
 
+    def test_entrypoint_stubs_match_contract_without_expansion(self):
+        self.assertNotIn("handoff-manifest.json", self.skill)
+        self.assertIn("`figma-handoff.json`", self.skill)
+        self.assertIn("`theme-figma.js validate-package`", self.skill)
+        self.assertIn("`design-handoff.json`", self.skill)
+        self.assertIn("`scripts/design-handoff.py validate`", self.skill)
+        for rel in (
+            "references/handoff-entry.md",
+            "references/greenfield-path.md",
+            "references/design-to-theme.md",
+            "references/task-recipes.md",
+            "references/deployment-workflow.md",
+        ):
+            with self.subTest(reference=rel):
+                self.assertIn(f"]({rel})", self.skill)
+                self.assertTrue((ROOT / rel).is_file(), f"{rel} is missing")
+
+
 
 if __name__ == "__main__":
     unittest.main()
