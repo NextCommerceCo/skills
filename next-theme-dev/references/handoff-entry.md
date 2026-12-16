@@ -38,7 +38,8 @@ Figma source as a fallback.
 
 ### Prescribed Reading Order
 
-Read the package in this order. The documented package has all eleven files;
+Read the package in this order (the Step 1–Step 4 build stages referenced below
+live in `references/design-to-theme.md`). The documented package has all eleven files;
 the strict validator requires the first ten, but does not require `notes.md`.
 `geometry.json` and `copy.json` are required in this mode specifically: they
 are the deterministic acceptance instruments for fidelity and copy, and a
@@ -210,7 +211,7 @@ from the source page.
 
 Compare the preview with the capture screenshots at the same widths: 1440,
 768, and 390. Run `assert-geometry.mjs` and the copy lint on every fix round,
-as in Step 1.5.
+as in Step 1.5 (in `references/design-to-theme.md`).
 
 **Handback:** besides the Spark handback lines above, list blocked sections on
 a line that begins exactly `Blocked sections:` (write
