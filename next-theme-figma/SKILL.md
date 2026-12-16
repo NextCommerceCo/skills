@@ -1,16 +1,12 @@
 ---
 name: next-theme-figma
-version: 0.10.1
+version: 0.10.2
 description: |
-  Prepare Figma storefront designs for NEXT Commerce theme
-  implementation handoff. Use when auditing, inspecting, extracting assets
-  from, or preparing NEXT storefront/theme work from a Figma design source,
-  including Spark, Intro Bootstrap, and custom themes; PDPs, homepage sections, content pages, responsive
-  desktop/tablet/mobile fidelity, Figma asset extraction, section
-  classification, visual comparison, or handoff into next-theme-dev. This
-  skill creates a low-inference design-source package; it does not implement
-  theme code. For a live website or its HTML instead of Figma, use
-  next-theme-design.
+  Audit, inspect, extract assets from, and prepare Figma storefront designs as
+  a validated handoff package for next-theme-dev (Spark, Intro Bootstrap, or
+  custom themes): PDPs, homepage sections, responsive desktop/tablet/mobile
+  fidelity, geometry, copy, tokens, and visual comparison. Does not implement
+  theme code. For live websites or HTML instead of Figma, use next-theme-design.
 allowed-tools:
   - Bash
   - Read
@@ -18,6 +14,7 @@ allowed-tools:
   - Edit
   - Grep
   - Glob
+  - AskUserQuestion
 ---
 
 # NEXT Theme Figma

@@ -44,6 +44,15 @@ Beside the doctrine:
   Offer teardown only when both refuse, and name the field.
 - Never mutate the clone source. Clone creates a new destination campaign and
   the source id is refused as a delete or rename target.
+- Never repeat an uncertain clone POST. Recovery requires a unique candidate
+  within the saved attempt window and cannot prove request identity against
+  another operator making an identical copy.
+- Check live-store validation status before running mutating paths on a campaign
+  that matters: see "Not yet verified against a live store" and "Read-only
+  checks, 2026-10-08" in `admin-api-contract.md` (the single record of which
+  paths have been run against live stores).
+- Keep the entire run directory gitignored inside any repository (`run-manifest.json`
+  is mode 600 and holds the campaign `api_key`).
 
 ## Gates and edits
 

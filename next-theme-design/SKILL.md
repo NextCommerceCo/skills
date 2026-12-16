@@ -1,16 +1,12 @@
 ---
 name: next-theme-design
-version: 0.1.0
+version: 0.1.1
 description: |
-  Prepare a live website, or its HTML, as a validated design handoff package
-  for NEXT storefront work. Use when the design source is a rendered web
-  page, such as a merchant landing page to rebuild as a Spark storefront:
-  capture it at desktop, tablet, and mobile widths, map its sections, and
-  record geometry, copy decisions, observed styles, assets, behaviors, and
-  commerce divergences with evidence for next-theme-dev. Not for Figma
-  sources (use next-theme-figma) and not for importing a funnel into Campaign
-  Page Kit. It stops at the handoff: it does not build, upload, or publish a
-  theme.
+  Capture a live website or its HTML at desktop, tablet, and mobile widths into
+  a validated design handoff package for next-theme-dev: sections, geometry,
+  copy, styles, assets, behaviors, and commerce divergences. Stops at the
+  handoff (no theme build or upload). Not for Figma sources (use
+  next-theme-figma) and not for importing a funnel into Campaign Page Kit.
 allowed-tools:
   - Bash
   - Read
@@ -18,6 +14,7 @@ allowed-tools:
   - Edit
   - Grep
   - Glob
+  - AskUserQuestion
 ---
 
 # NEXT Theme Design (live site)

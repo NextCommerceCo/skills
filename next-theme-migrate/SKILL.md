@@ -1,20 +1,15 @@
 ---
 name: next-theme-migrate
-version: 0.1.0
+version: 0.1.1
 description: |
-  Move a NEXT store's live storefront from an Intro Bootstrap or custom theme
-  to Spark, NEXT's default theme, as a new unpublished theme that keeps what
-  shoppers see and what analytics receive. Covers classification and a
-  read-only baseline, the Spark fork and push guard, the settings and locale
-  crosswalk, attribution, cart and side cart, product pages, platform routes,
-  proof against the live theme, and activation with rollback. Ships an
-  offline inventory script for the source theme.
-  Use when: "migrate this store to Spark", "move from Intro Bootstrap to
-  Spark", "rebuild this custom theme on Spark", "replace the live theme with
-  a Spark fork", "what does this theme do that Spark doesn't", "plan the
-  theme cutover", or when a store's live theme uses {% core_js %}.
-  Not for Shopify themes (use the Shopify import skill) and not for building
-  a single new section (use next-theme-dev).
+  Migrate a NEXT store's live Intro Bootstrap or custom theme to a Spark fork
+  as a new unpublished theme, preserving storefront behavior and analytics.
+  Ships an offline source-theme inventory script; covers fork/push guard,
+  settings/locale crosswalk, parity proof, and activation with rollback.
+  Use when: migrating an Intro Bootstrap or custom theme to Spark, auditing
+  what a live {% core_js %} theme does, or planning a Spark cutover.
+  Not for Shopify themes (use the Shopify import skill) and not for
+  single-section edits (use next-theme-dev).
 allowed-tools:
   - Bash
   - Read
@@ -22,6 +17,7 @@ allowed-tools:
   - Edit
   - Grep
   - Glob
+  - AskUserQuestion
 ---
 
 # NEXT Theme Migration (Intro Bootstrap or custom to Spark)

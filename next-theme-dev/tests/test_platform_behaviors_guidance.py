@@ -7,6 +7,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "SKILL.md"
@@ -15,7 +17,7 @@ BEHAVIORS = ROOT / "references" / "platform-behaviors.md"
 
 class PlatformBehaviorsGuidanceTest(unittest.TestCase):
     def setUp(self):
-        self.skill = SKILL.read_text(encoding="utf-8")
+        self.skill = read_skill_corpus()
         self.behaviors = BEHAVIORS.read_text(encoding="utf-8")
 
     def test_skill_links_the_reference_and_sibling_workflows(self):

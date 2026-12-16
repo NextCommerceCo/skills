@@ -1,6 +1,6 @@
 ---
 name: next-bulk-move
-version: 1.3.0
+version: 1.3.1
 description: |
   Move fulfillment orders between locations in bulk. Accepts either a flat file
   (XLSX/CSV) of order numbers, or a list of Product IDs / SKUs to target every
@@ -57,88 +57,39 @@ Moves fulfillment orders between warehouse locations in bulk using a flat file o
 
 ## Admin API Conventions
 
-Before making any store request, use the public Admin API conventions from
-https://developers.nextcommerce.com/docs/admin-api:
+Use the public Admin API conventions from https://developers.nextcommerce.com/docs/admin-api
+(`https://{subdomain}.29next.store/api/admin/`, `Authorization: Bearer $NEXT_ADMIN_API_TOKEN`,
+`X-29next-API-Version: 2024-04-01`). Do not use `/api/v1/...` or `Authorization: Token ...`.
 
-- Base URL: `https://{subdomain}.29next.store/api/admin/`
-- Auth header: `Authorization: Bearer $NEXT_ADMIN_API_TOKEN`
-- Version header: `X-29next-API-Version: 2024-04-01`
+### Step 1: Store & Admin API Access Token
 
-Do not use `/api/v1/...` paths or `Authorization: Token ...`; those are not the
-documented NEXT Admin API convention and commonly return storefront HTML 404
-pages instead of JSON.
+Ask the user for the store subdomain (e.g., `mystore` for `mystore.29next.store`) if not already provided, and set `STORE=https://{subdomain}.29next.store`.
 
-### Step 1: Store Configuration
+The executor accepts only a bare subdomain or a `.29next.store` hostname by default. For a store on a custom admin domain, pass `--allow-host <exact-normalized-hostname>` matching `--store` (for example, `--store admin.example.com --allow-host admin.example.com`; explicit operator-confirmed trust override — the executor refuses mismatches and prints a warning before sending `NEXT_ADMIN_API_TOKEN`).
 
-Ask the user (if not already provided):
+The executor reads the token only from `NEXT_ADMIN_API_TOKEN` (required scopes: `fulfillment_orders:read`, `fulfillment_orders:write`, `locations:read`). Never paste or echo the token in conversation, CLI arguments, scripts, or results files.
 
-> "What is the store subdomain? (e.g., `examplestore` for examplestore.29next.store)"
-
-Set:
-```
-STORE=https://{subdomain}.29next.store
-```
-
-The executor accepts only a bare subdomain or a hostname ending in
-`.29next.store` by default. For a store intentionally configured on a custom
-admin domain, pass `--allow-host` with the custom `--store` hostname. This is an
-explicit, operator-confirmed trust override: `--allow-host` requires the exact
-normalized hostname as its value (for example, `--store admin.example.com
---allow-host admin.example.com`). The executor refuses a mismatch and prints a
-prominent warning because it will send `NEXT_ADMIN_API_TOKEN` to that host.
-
-### Step 2: Admin API Access Token
-
-The executor reads the token only from `NEXT_ADMIN_API_TOKEN`. Scopes:
-`fulfillment_orders:read`, `fulfillment_orders:write`, and `locations:read`.
-The token never enters conversation, CLI arguments, echoes, scripts, or
-results files.
-
-If the store's variable (naming below) or `NEXT_ADMIN_API_TOKEN` is already in
-the environment, use it. Otherwise tokens live in `.env` in the current
-working directory (the user's project, not the skill checkout) — one line per
-store, named `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN` (caps, hyphens → underscores;
-`my-store` → `MY_STORE_NEXT_ADMIN_API_TOKEN`). The user pastes the token in
-with a text editor, so it never touches the chat.
-
-1. If this directory is a git repository (a `.git` folder is present), make
-   sure `.gitignore` has a `.env` line — add it if missing.
-2. Create the file (or append the store's line), then lock it so only this
-   user can read it (`chmod 600 .env`):
-
-   ```
-   # Next Commerce Admin API tokens — one line per store.
-   MYSTORE_NEXT_ADMIN_API_TOKEN=
-   ```
-
-3. If the value is empty: have the user open `.env` in a text editor (offer to
-   open it — the file is hidden in file managers), paste the token after `=`,
-   save, and reply "saved".
-4. Load only that line — never `source` the file (it executes content and
-   exports unrelated secrets) — in the same command as the validation curl or
-   executor run, since shell state may not persist between tool commands:
-
-   ```bash
-   NEXT_ADMIN_API_TOKEN="$(grep -m1 '^MYSTORE_NEXT_ADMIN_API_TOKEN=' .env | cut -d'=' -f2-)"
-   [ -n "$NEXT_ADMIN_API_TOKEN" ] || { echo "no token for mystore in .env" >&2; exit 1; }
-   export NEXT_ADMIN_API_TOKEN
-   ```
-
-Validate the token against a known-good list endpoint before discovery:
+- Check the store's own variable (`{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN`, uppercase, hyphens -> underscores; `my-store` -> `MY_STORE_NEXT_ADMIN_API_TOKEN`) first, then its line in `./.env` in the user's project directory (not the skill checkout), and only fall back to a general `NEXT_ADMIN_API_TOKEN` if neither is set and that token belongs to this store. When switching stores in one shell, run `unset NEXT_ADMIN_API_TOKEN` first; otherwise a store with no token of its own picks up the previous store's.
+- If using `./.env`: ensure `.env` is in `.gitignore` if `.git` exists, create/append `{SUBDOMAIN}_NEXT_ADMIN_API_TOKEN=`, run `chmod 600 .env`, and have the user paste the token in a text editor and reply "saved".
+- Load only that store's line (never `source .env`) and set `STORE` in the same command as validation **or each executor run** (shell state may not persist between tool calls), then validate store + token + list access in one call:
 
 ```bash
+STORE="https://{subdomain}.29next.store"
+STORE_TOKEN="${MYSTORE_NEXT_ADMIN_API_TOKEN:-$(grep -m1 '^MYSTORE_NEXT_ADMIN_API_TOKEN=' .env 2>/dev/null | cut -d'=' -f2-)}"
+NEXT_ADMIN_API_TOKEN="${STORE_TOKEN:-${NEXT_ADMIN_API_TOKEN:-}}"
+[ -n "$NEXT_ADMIN_API_TOKEN" ] || { echo "no token for mystore in env or .env" >&2; exit 1; }
+export NEXT_ADMIN_API_TOKEN
 curl -sS -w "\n%{http_code}" \
   -H "Authorization: Bearer ${NEXT_ADMIN_API_TOKEN:?NEXT_ADMIN_API_TOKEN is required}" \
   -H "X-29next-API-Version: 2024-04-01" \
-  "{STORE}/api/admin/fulfillment-orders/?limit=1"
+  "${STORE}/api/admin/fulfillment-orders/?limit=1"
 ```
 
-- `200` = token works, proceed
-- `401` / `403` = bad token or missing scopes, ask user to check
-- `404` with `<!DOCTYPE html>` or "Page not found" = wrong URL convention;
-  re-check `/api/admin/`, `Authorization: Bearer ...`, and the store domain
+- `200` = store, token, and list access valid, proceed
+- `401` / `403` = bad token or missing scopes
+- `404` / non-JSON or connection error = check subdomain, `/api/admin/`, and `Authorization: Bearer ...`
 
-### Step 3: Discover Locations
+### Step 2: Discover Locations
 
 **Primary method** — list all locations:
 ```
@@ -167,7 +118,7 @@ Ask the user to confirm source and destination:
 
 Store as `SOURCE_LOCATION_ID` and `DEST_LOCATION_ID`.
 
-### Step 4: Ingest Targets
+### Step 3: Ingest Targets
 
 Two supported input modes. Pick based on what the user provides.
 

@@ -51,7 +51,7 @@ for the work in plain language. For example:
 Two alternatives:
 
 - **No checkout.** The [`skills` CLI](https://github.com/vercel-labs/skills)
-  pulls `SKILL.md` files straight from GitHub:
+  pulls skill packages straight from GitHub:
   `npx skills add NextCommerceCo/skills -g` installs everything for your
   detected agent; add `--skill next-theme-dev` for one skill or `-a codex` to
   target an agent. `npx skills update` refreshes them later.
@@ -63,8 +63,9 @@ Two alternatives:
   > AI tool. If a local checkout is not appropriate, use the public
   > `npx skills` installer or load the relevant `SKILL.md` as context.
 
-If your tool has no native skill directory, load the relevant `SKILL.md` as a
-system prompt, context file, rule, or chat upload.
+If your tool has no native skill directory, load the relevant `SKILL.md` (plus
+any `references/` files it routes to for your task) as a system prompt, context
+file, rule, or chat upload.
 
 ## Installer Reference
 
