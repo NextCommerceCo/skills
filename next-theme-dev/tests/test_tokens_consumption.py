@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 
@@ -77,7 +79,7 @@ def assert_tokens(test_case, markdown):
 
 class TokensConsumptionTest(unittest.TestCase):
     def setUp(self):
-        self.markdown = SKILL.read_text(encoding="utf-8")
+        self.markdown = read_skill_corpus()
 
     def test_contract(self):
         assert_tokens(self, self.markdown)

@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 
@@ -97,7 +99,7 @@ def assert_section_roster_routing(test_case, markdown):
 
 class SectionRosterRoutingTest(unittest.TestCase):
     def setUp(self):
-        self.markdown = SKILL.read_text(encoding="utf-8")
+        self.markdown = read_skill_corpus()
 
     def test_real_skill_has_section_roster_routing(self):
         assert_section_roster_routing(self, self.markdown)

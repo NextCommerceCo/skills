@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 README = Path(__file__).resolve().parents[1] / "README.md"
@@ -17,7 +19,7 @@ ACTIVE_PUBLISH_REFERENCE = (
 class ThemeToolingReportGuidanceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.markdown = SKILL.read_text(encoding="utf-8")
+        cls.markdown = read_skill_corpus()
         cls.readme = README.read_text(encoding="utf-8")
         cls.active_publish = ACTIVE_PUBLISH_REFERENCE.read_text(encoding="utf-8")
 

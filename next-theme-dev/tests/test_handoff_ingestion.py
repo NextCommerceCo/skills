@@ -9,6 +9,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 
@@ -238,7 +240,7 @@ def _transform_handoff_section(test_case, markdown, transform):
 
 class HandoffIngestionTest(unittest.TestCase):
     def setUp(self):
-        self.markdown = SKILL.read_text(encoding="utf-8")
+        self.markdown = read_skill_corpus()
 
     def test_real_skill_has_complete_handoff_ingestion_contract(self):
         assert_handoff_ingestion(self, self.markdown)

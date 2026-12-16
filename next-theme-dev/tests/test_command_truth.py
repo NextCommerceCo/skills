@@ -10,6 +10,8 @@ import shlex
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 README = Path(__file__).resolve().parents[1] / "README.md"
@@ -204,7 +206,7 @@ def assert_command_truth(test_case, markdown):
 
 class CommandTruthTest(unittest.TestCase):
     def test_skill_uses_only_released_ntk_commands_and_flags(self):
-        markdown = SKILL.read_text(encoding="utf-8")
+        markdown = read_skill_corpus()
         assert_command_truth(self, markdown)
 
         expected_embedded = {
@@ -220,7 +222,7 @@ class CommandTruthTest(unittest.TestCase):
         self.assertTrue(expected_embedded <= extracted)
 
     def test_theme_kit_setup_references_current_public_docs(self):
-        markdown = SKILL.read_text(encoding="utf-8")
+        markdown = read_skill_corpus()
         readme = README.read_text(encoding="utf-8")
         combined = markdown + "\n" + readme
 

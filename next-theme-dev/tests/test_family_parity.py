@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 INTRO_REFERENCE = (
@@ -29,7 +31,7 @@ def _h2(markdown, heading):
 class FamilyParityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.markdown = SKILL.read_text(encoding="utf-8")
+        cls.markdown = read_skill_corpus()
         cls.intro_reference = INTRO_REFERENCE.read_text(encoding="utf-8")
 
     def test_greenfield_order(self):

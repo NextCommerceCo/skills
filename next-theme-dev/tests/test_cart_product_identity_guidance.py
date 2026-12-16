@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from _skill_docs import read_skill_corpus
+
 
 SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 
@@ -30,7 +32,7 @@ def extract_section(markdown, start, end):
 class TestCartProductIdentityGuidance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.markdown = SKILL.read_text(encoding="utf-8")
+        cls.markdown = read_skill_corpus()
         cls.known_gotchas = cls._section("## Known Gotchas", "## Dashboard-Theme Bridge")
         cls.pdp = cls._section("### Custom Spark PDP Redesigns", "### Update Product Media From Figma")
         cls.side_cart = cls._section("### Side Cart Customization", "## Deployment Workflow")

@@ -47,6 +47,22 @@ section at the end says which reference file to load at which step.
 
 ---
 
+## Reference Routing (load the files that apply to your task)
+
+| Task / stage | Load |
+|---|---|
+| Before recommending an offer structure | `references/offer-doctrine.md` |
+| Before asking operator approval (plan, edit, update, or clone) | `references/invariants.md` |
+| Cloning an existing campaign | `references/clone.md`, `references/invariants.md` |
+| Editing a campaign this skill created in place (`edit` / `--undo`) | `references/edit-in-place.md`, `references/invariants.md` |
+| Adopting, diffing, or updating an existing campaign (U1–U6) | `references/update-path.md`, `references/invariants.md` |
+| Any command fails or refuses | `references/failure-modes.md` |
+| Release notes, updating, or old `next-create-campaign` copies | `references/updating.md` |
+| Admin API shapes, gaps, or live-verification record | `references/admin-api-contract.md` |
+| Concrete end-to-end plan/output examples | `references/worked-examples.md` |
+
+---
+
 ## Scope
 
 This skill creates a campaign, clones one, and changes a campaign it owns. Four paths:
@@ -250,105 +266,9 @@ copy is changed by adopting it by its new id.
 
 ## Clone an existing campaign
 
-Use `clone` when the operator wants a copy of an existing campaign on the same
-store. It is separate from `apply` and does not create a campaign plan. Take
-the source ID and requested name from the operator's request, then preview:
+To copy an existing campaign without mutating the source, load [`references/clone.md`](references/clone.md) and [`references/invariants.md`](references/invariants.md) before running `clone`. Clone requires `--yes --clone-sha256 <hash>`, never repeats an uncertain POST, and has not been live-store write-tested yet.
 
-```bash
-bash <skill-dir>/next-campaigns-create.sh clone --store <slug> --source <id> --out <run-dir>
-```
-
-Add `--name '<requested name>'` if the operator wants a rename. The server first
-names the copy `{source name}-COPY`; setting a name requires a second request,
-a PATCH to the new campaign. The preview lists copied settings and resource
-rows, including offer codes, followed by the intended requests. It reads every
-page and each offer's detail so package scope is part of approval. Unavailable
-offers still copy; removed offers do not.
-
-Check the preview against `references/invariants.md`, then show it and obtain
-approval for its exact content. Run the generated
-command with both `--yes` and `--clone-sha256 <preview hash>`. A missing or stale
-hash exits 2 without creating a directory, lock or manifest. The final source
-read must still match the approved hash. The API has no revision precondition,
-so a change between that read and the clone transaction can still happen;
-verification checks the resulting copy against the approved snapshot.
-
-The clone endpoint was released to production on 2026-10-14
-(https://developers.nextcommerce.com/docs/admin-api/reference/campaigns/campaignsCloneCreate).
-An approved POST returning 404 or 405 stops as rejected with deployment
-guidance. That status means the route is unavailable or the source campaign no
-longer exists, so ask the operator to check the store's release and the source;
-do not assume either cause. Do not make a trial clone outside the approval gate.
-This skill has not yet run the clone POST or the rename PATCH against a live
-store.
-
-A clone gets a new campaign ID and key while preserving the package, shipping
-and offer reference IDs used by funnel pages. Discount codes and package scope
-copy unchanged, including `all_packages`. Prices in the campaign currency copy
-exactly. When the source lacks a supported additional-currency price, the server
-can derive it by forex; the report identifies those prices separately. Server
-usage counters reset. The copy keeps package retail price/quantity only when the
-source has it on and still has a package with quantity 2 or more; when the copy
-turns it off, its retail prices are cleared. The report treats
-unexposed resets as documented behavior, not verified facts.
-
-### Interrupted clones
-
-Resume with the same store, source, requested name and approval hash, adding
-`--resume <run-dir>/run-manifest.json`. Keep the saved approval; do not replace it
-with a new source snapshot after a POST may have been sent. A confirmed copy
-resumes its rename or inventory reads. A rename that already landed needs no
-second PATCH. An uncertain clone POST is never sent again automatically.
-
-Recovery excludes preexisting IDs and reads the whole campaign list. It can
-adopt only one matching copy within the persisted attempt window, from 60
-seconds before sending to the original request timeout plus 60 seconds. It
-then checks that candidate's identity and full copied content. Zero candidates,
-multiple candidates or a missing window require manual resolution. A copy
-created after the saved deadline cannot be adopted on a later resume. Another
-operator could create an indistinguishable copy within the same window; the
-API supplies no request marker or idempotency key to prove ownership.
-
-The protected manifest saves the destination ID immediately after a valid
-success response. The server answers 201 and the published spec documents 200;
-either is accepted only when the body is a campaign detail with a positive id
-that is neither the source nor any campaign that existed before the POST, the
-expected name (the server's `-COPY` name or the requested one), a parseable
-`created_at` and a nonempty `api_key`. Anything else leaves the request
-uncertain for recovery.
-A later resource read failure leaves incomplete inventory, which resume can
-refresh without another POST. If enumeration succeeds but parity fails, the
-copy remains recorded and can be torn down. Report the mismatch to the operator.
-
-### Verify, teardown and handoff
-
-```bash
-bash <skill-dir>/next-campaigns-create.sh verify --manifest <run-dir>/run-manifest.json
-bash <skill-dir>/next-campaigns-create.sh teardown --manifest <run-dir>/run-manifest.json --yes
-```
-
-Clone verification uses the immutable approval in the manifest; supplying a
-plan is an error. It reports later source drift separately. It skips Cart API
-probes because this run has no approved plan-derived landed prices.
-
-Teardown checks the recorded destination identity and its own resource entries
-before deleting anything. Incomplete inventory is refreshed only after the
-campaign's exact creation instant and approved name have been checked. A parity
-mismatch does not remove ownership. Teardown deletes the owned children first
-and then refuses to delete the campaign itself while anything the run does not
-own is still under it, because that delete would cascade through a dashboard
-addition; the message lists what to remove in the dashboard before running
-teardown again. Clone execution, resume and teardown take the run
-directory's `.run.lock`, like every other writing command; a held lock refuses
-another operation. After a crash,
-remove a stale lock only after confirming that no operation still holds it.
-
-Point the operator to the mode-600 manifest for the new campaign key, and list
-the preserved funnel reference IDs. Never print either campaign key or the
-Admin token. The source key is not saved. `edit`, `diff` and `update` refuse a
-clone manifest before writing a receipt or lock. To change the copy, adopt it
-by its new id (`adopt --store <subdomain> --campaign <id>`) into its own run
-directory and use the update path from there.
+---
 
 ## Phase 0: Locate the executable
 
@@ -647,72 +567,9 @@ owns it.
 
 ## Update path summary (U1 to U6)
 
-The full procedure, with every plan edit and every refusal, is in
-[`references/update-path.md`](references/update-path.md). Read it before running
-`diff`. In outline:
+For adopting, diffing, or updating an existing campaign (U1 Identify -> U2 Show -> U3 Edit a copy -> U4 Diff -> U5 Update -> U6 Verify), load [`references/update-path.md`](references/update-path.md) before running `adopt` or `diff`, and check [`references/invariants.md`](references/invariants.md) before asking for approval. `update` requires `--yes --change-set-sha256 <hash>` (plus `--allow-delete` for any DELETE).
 
-- **U1 Identify.** Use the existing run directory, or
-  `adopt --store <subdomain> --campaign <id>` after confirming the campaign's id, name and created_at with
-  `AskUserQuestion`. `adopt` writes a plan whose desired state equals live plus
-  a manifest with `origin: "adopted"`, into
-  `./next-campaigns-create-runs/<subdomain>-<campaign_id>/` by default. Blockers
-  (two packages on one variant, duplicate offer names, an unreadable `count`
-  threshold, an `all_packages` offer without `--convert-scope <offer_id>`, or
-  anything the plan validator rejects) write the plan, write no manifest, and
-  exit 1.
-- **U2 Show the current state.** `plan --plan <dir>/campaign-plan.json`. Its
-  request list and approval line are the create rendering of the same plan; do
-  not run them. An adopted plan has no anchor, no CTC and no landed prices.
-- **U3 Edit a copy.** Copy `campaign-plan.json` to `campaign-plan.next.json`
-  and edit the copy. Never edit the canonical plan: it is hash-bound to the
-  manifest and `diff` refuses a run whose plan was edited in place.
-- **U4 Diff.** `diff --plan <copy> --manifest <manifest>`. Read-only. Three-way:
-  a field the copy left alone and the store changed is preserved; a field the
-  copy changed is a PATCH; a field changed on both sides to different values is
-  a conflict and refuses. It writes `change-set.json` and the merged plan, prints
-  every request in order with before and after, and prints the exact `update`
-  command. Check it against `references/invariants.md`, then get a go/no-go
-  with `AskUserQuestion`, naming each DELETE step.
-  "No changes" means the merged plan is the base plan; anything else is written,
-  including a change set with 0 requests. A plan-only correction such as `role`
-  lands that way, under "Plan only, nothing sent", with nothing sent to the
-  store.
-- **U5 Update.** `update --plan <merged> --manifest <m> --change-set <file>
-  --yes --change-set-sha256 <hash>`, plus `--allow-delete` for any DELETE. Both
-  are hard gates: without them nothing is sent. The store is re-read first and a
-  campaign that moved since the diff refuses. Each op is journalled before it is
-  sent, and the merged plan becomes the run's canonical plan at the end. Read the
-  change set's warnings to the operator: a price op leaves every currency it
-  does not name as it is, adding a currency gives every object it does not
-  price a forex price, **removing a currency deletes its prices everywhere,
-  hand-set ones included**, and a deleted offer or package takes its
-  `landed_prices` and `voucher_codes` rows with it.
-- **U6 Verify and hand off.** `verify --manifest <m> --plan <canonical plan>`.
-  Then tell the funnel owner every id a POST created and every id a DELETE
-  removed, because those pages have to be repointed. The campaign api_key does
-  not change, and a PATCH never changes an id.
-
-Interrupted runs: `update --resume` finishes one that stopped and can still
-finish; `update --settle` closes one that cannot, sending nothing and promoting
-what landed. While an update is journalled, `diff`, `verify`, `teardown` and
-`apply --resume` all refuse with "an update is in progress; finish it with
-update --resume". One command at a time per run directory: each takes an
-exclusive `.run.lock`.
-
-Two separate statements about this path, in this order:
-
-1. **No write on the update path has been sent to a live store by this engine.**
-   Not a PATCH, not a POST, not a PUT, not a DELETE on a campaign that already
-   exists. The PATCH body shapes, a package DELETE while an offer references it,
-   and the accepted clearing values are implemented from the published contract
-   and proven against the offline fake.
-2. **The response shapes the read side depends on were observed with GET
-   requests on 2026-10-08.** That says nothing about any write.
-
-See "Not yet verified against a live store" and "Read-only checks, 2026-10-08"
-in `references/admin-api-contract.md`, which holds the record of both. Tell the
-operator statement 1 before the first update on a campaign that matters, and
-read the store back with `verify` after every one.
+Before the first update on a campaign that matters, tell the operator that **no write on the update path has been sent to a live store by this engine** (GET read shapes were observed on 2026-10-08; see `references/admin-api-contract.md`), and read the store back with `verify` after every update.
 
 Phases 3 to 6 below are the create path.
 
@@ -1339,220 +1196,7 @@ need.
 
 ## Phase 7: Change the campaign in place
 
-Use this when the operator asks to change a campaign this skill created and the
-run directory is on hand: the plan and the `run-manifest.json` that `apply`
-wrote. Plan the request as an edit first. When the engine refuses the change,
-tell the operator which field forced it and take it to the update path (U3)
-instead; offer teardown only when that refuses too. Teardown mints a new
-campaign id and api_key and removes every offer on the campaign, including ones
-the operator added in the dashboard, so it is never the first answer.
-
-`edit` refuses a manifest with `origin: "adopted"`, because it proves a change
-against the plan's landed prices and an adopted plan has none. Without that
-run's plan and manifest there is nothing to edit from either: adopt the campaign
-and use the update path.
-
-What an edit can change, one operation each in an edit file:
-
-| The operator asks to | Operation | Fields |
-|---|---|---|
-| change a package price | `set_package_price` | `package_keys`, `price` |
-| change an offer's percentage or its price rounding | `set_offer_benefit` | `offer_key`, `value`, `price_rounding` |
-| change the quantity an offer starts at, or between `any` and `count` | `set_offer_condition` | `offer_key`, `type`, `value` |
-| change which packages an offer covers | `set_offer_scope` | `offer_key`, `package_keys` |
-| pause or resume an offer | `set_offer_available` | `offer_key`, `available` |
-| add an offer | `add_offer` | `offer` (shaped like a plan offer), optional `available` (sent on the create) |
-
-What it cannot change. Each is refused with `cannot be edited in place: <field>`.
-Most of these are the update path's business (U3), and the rest need teardown and
-recreate or the dashboard:
-
-- The campaign's currency. Immutable once the campaign exists; teardown.
-- The campaign's language or gateway group, and its name, payment methods,
-  express methods, shipping countries, statement descriptor and PayPal account
-  id. Update path.
-- The product or variant behind a package. Teardown.
-- A package image. Update path, as a PUT op in the change set.
-- An offer's type, its voucher code, its benefit type, and `all_packages`.
-  Teardown, except that the update path can delete the offer and create a
-  replacement.
-- A shipping method's price. Update path.
-- A price in an additional currency, and adding or removing a currency. Update
-  path (`prices.<code>` and `campaign.additional_currencies`). `set_package_price`
-  changes the campaign currency's price only; each fixed currency keeps its
-  price, and its landed rows still have to be computable after the edit.
-- Adding or removing a package or a shipping method. Update path.
-- Deleting anything. An offer is paused, never deleted; the update path deletes
-  under `--allow-delete`, and teardown removes the whole run.
-- The percentage or condition of a buy-X-get-Y offer: both come from its paid
-  and free quantities.
-
-Three shapes are also refused, because the plan's landed prices could not
-describe them. Each needs a fresh `recommend`, which means teardown and
-recreate:
-
-- Packages that share a landed row repriced to different prices. Reprice every
-  variant of the product together.
-- An offer scope that covers some of a row's packages and not others.
-- Two live offers on the same packages at the same percentage.
-- An upsell voucher whose new scope or condition would stop it applying to its
-  own upsell row.
-
-Write the edit file next to the plan as `campaign-edit.json`. This one doubles
-the hero price and resets a four-tier ladder:
-
-```json
-{"operations": [
-  {"op": "set_package_price", "package_keys": ["hero-23", "hero-24"], "price": "99.98"},
-  {"op": "set_offer_benefit", "offer_key": "tier-1", "value": "50"},
-  {"op": "set_offer_benefit", "offer_key": "tier-2", "value": "55"},
-  {"op": "set_offer_benefit", "offer_key": "tier-3", "value": "60"},
-  {"op": "set_offer_benefit", "offer_key": "tier-4", "value": "65"}
-]}
-```
-
-Package and offer keys are the ones in the plan. Run `verify` first, so the
-totals before the change are on record, then preview:
-
-```bash
-bash <skill-dir>/next-campaigns-create.sh edit \
-  --manifest ./next-campaigns-create-runs/<subdomain>/run-manifest.json \
-  --plan ./next-campaigns-create-runs/<subdomain>/campaign-plan.json \
-  --changes ./next-campaigns-create-runs/<subdomain>/campaign-edit.json
-```
-
-The preview reads the campaign and every object it will change, writes nothing,
-and exits 2. It prints each field as old value and new value, the landed prices
-before and after for every row, the exact requests, any live offer this run does
-not own, and an `Edit SHA-256`. Check it against `references/invariants.md`, then read
-all of it to the operator. This is the gate,
-and it needs two answers. Ask with `AskUserQuestion`:
-
-> This changes campaign {id} on {subdomain} in place: {each field, old to new}.
-> Landed prices move like this: {each row that changes, before and after}.
-> {Offers this run does not own, if any: they are left exactly as they are.}
-> Nothing is deleted and the campaign keeps its id and api_key.
->
-> Is a funnel sending shoppers to this campaign right now?
->
-> - A) Apply it, and no funnel is live on it yet
-> - B) Apply it, and yes, shoppers are reaching it now (they see the new prices
->   the moment each request lands)
-> - C) Change something first
-> - D) Do not apply
-
-On A or B, pass the hash the preview printed and the operator's answer:
-
-```bash
-bash <skill-dir>/next-campaigns-create.sh edit \
-  --manifest ./next-campaigns-create-runs/<subdomain>/run-manifest.json \
-  --plan ./next-campaigns-create-runs/<subdomain>/campaign-plan.json \
-  --changes ./next-campaigns-create-runs/<subdomain>/campaign-edit.json \
-  --yes --edit-sha256 <edit-sha256> --live-traffic <yes|no>
-```
-
-The hash covers the plan, the edit file and what the store held when the preview
-read it. If any of those moved, the run prints a new preview and exits 2: show
-the operator the new one and ask again. Never reuse a hash from an earlier
-preview.
-
-What the engine does, in order:
-
-1. Checks the manifest belongs to this plan and store, that teardown has not
-   touched the run, and that the live campaign is the one this run created.
-2. Reads back every object it will change and checks its identity, as teardown
-   does. An object the manifest does not record is refused. A live value that
-   differs from the plan (someone changed it in the dashboard) is refused too.
-3. Saves each object's before-image to `edit-<n>-receipt.json` next to the
-   manifest, then journals the edit in the manifest, before the first write.
-4. Sends one request per object. It re-reads the object just before the write
-   and stops if it changed, and reads it again after and stops if the result is
-   not what was intended. An answer of 200 is not taken as proof. A write is
-   never retried.
-5. Rewrites `campaign-plan.json` with the new values and recomputed landed
-   prices, and records the new plan hash in the manifest, so `verify`, `--resume`
-   and `teardown` work against the edited campaign.
-
-`add_offer` sends the offer's `available` on its POST, so an offer added with
-`"available": false` is created switched off. The preview lists it under
-`Offers added`, marked `created switched off`, followed by the line
-`then GET to prove available=false; PATCH {"available": false} only if the store ignored it on create`.
-That PATCH is the same backstop `apply` uses (Phase 5), with the same
-`ignored available=false on create` warning; if it fails, the edit stops naming
-the offer as LIVE and re-running the same edit tries the pause again. An added
-offer without `available`, or with `true`, is live from its POST.
-
-Pausing a voucher a landed row depends on (an upsell voucher) is an ordinary
-`set_offer_available`: its row keeps its offer and is priced at the package
-price until it is resumed. Pausing or resuming any offer recomputes the landed
-rows the same way the plan gate does.
-
-To resume a campaign created with offers switched off, send one
-`set_offer_available` with `available: true` per offer, all in one edit file or
-one edit at a time:
-
-```json
-{"operations": [
-  {"op": "set_offer_available", "offer_key": "tier-1", "available": true},
-  {"op": "set_offer_available", "offer_key": "tier-2", "available": true},
-  {"op": "set_offer_available", "offer_key": "tier-3", "available": true},
-  {"op": "set_offer_available", "offer_key": "exit-pop", "available": true},
-  {"op": "set_offer_available", "offer_key": "free-shipping", "available": true}
-]}
-```
-
-Use the offer keys the plan holds; the ones above are what `recommend` names a
-quantity campaign's tiers, exit voucher and free-shipping offer. The preview shows the landed rows moving from the package price to the
-discounted price. Each offer goes live as soon as its PATCH lands, so the
-live-traffic question matters here.
-
-Then run `verify` again (Phase 6) and report it. If the campaign carries an offer
-this run does not own, `verify` still fails on `campaign offers match the plan`,
-exactly as it did before the edit: it cannot attribute cart totals to the plan
-while that offer is live. The report says so and shows the fields this run owns
-separately. In that case the edit's own read-back of each object is the proof
-that the change landed, and the operator checks the cart totals by hand.
-
-**If it stops partway.** Nothing is retried on its own. The manifest records how
-far the edit got, and `verify`, `apply --resume`, `diff` and `update` all refuse
-until it is settled, each saying "an in-place edit of this run is unfinished".
-Give the operator both ways out:
-
-- Finish it: run the same `edit` command again. It prints the progress and the
-  edit's hash, and continues with `--yes --edit-sha256 <that hash>`. Each object
-  is classified by what the store shows: the intended result is done, the saved
-  before-image is written, anything else stops.
-- Roll it back: `edit --undo <dir>/edit-<n>-receipt.json`, previewed and gated the
-  same way. It restores only what the edit wrote and leaves alone anything it
-  never reached.
-
-`teardown` still works while an edit is unfinished. It reads the receipt to
-identify an offer the edit created, and accepts whichever of the three plan
-hashes an interrupted edit may have left on disk.
-
-**Undo.** After a finished edit:
-
-```bash
-bash <skill-dir>/next-campaigns-create.sh edit \
-  --manifest ./next-campaigns-create-runs/<subdomain>/run-manifest.json \
-  --plan ./next-campaigns-create-runs/<subdomain>/campaign-plan.json \
-  --undo ./next-campaigns-create-runs/<subdomain>/edit-<n>-receipt.json
-```
-
-It previews the reverse change and takes the same approval: ask the operator the
-same question, then run it again with the hash that preview printed.
-
-```bash
-bash <skill-dir>/next-campaigns-create.sh edit \
-  --manifest ./next-campaigns-create-runs/<subdomain>/run-manifest.json \
-  --plan ./next-campaigns-create-runs/<subdomain>/campaign-plan.json \
-  --undo ./next-campaigns-create-runs/<subdomain>/edit-<n>-receipt.json \
-  --yes --edit-sha256 <edit-sha256> --live-traffic <yes|no>
-```
-
-Fields go back to their saved values. An offer the edit added is paused and kept, because edit
-never deletes; `teardown` removes it with everything else. Undo works backwards
-from the most recent edit.
+For targeted field edits on a campaign this skill created (package price, offer benefit/condition/scope/availability, adding one offer, or `--undo` from an `edit-<n>-receipt.json`), load [`references/edit-in-place.md`](references/edit-in-place.md) and [`references/invariants.md`](references/invariants.md). Never delete or retry a write on `edit`; require `--yes --edit-sha256 <hash> --live-traffic yes|no`.
 
 ---
 
@@ -1574,6 +1218,11 @@ Load each file at the step named here, not up front.
 - [`references/failure-modes.md`](references/failure-modes.md): every refusal
   and error by its message, with cause and fix. Load it when a command exits
   non-zero or `verify` reports FAIL.
+- [`references/clone.md`](references/clone.md): cloning an existing campaign
+  behind its preview hash gate. Load it before running `clone`.
+- [`references/edit-in-place.md`](references/edit-in-place.md): Phase 7 in-place
+  edits and `--undo` receipts on campaigns this skill created. Load it before
+  running `edit`.
 - [`references/update-path.md`](references/update-path.md): the full update
   procedure, U1 to U6, with the plan edit for each kind of change, every
   refusal, and the rule for choosing between that path and `edit`. Load it
