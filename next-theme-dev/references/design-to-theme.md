@@ -68,6 +68,7 @@ This is the **#1 time bottleneck** — design assets are merchant-specific and c
   `assets/main.css`. See Known Gotchas: *No relative `url()` to assets inside
   stylesheets*.
 - **Images:** Hero images, product photography, lifestyle shots, product cutouts, and press logos must come from the merchant or the design source. Use placeholders only while blocked, and replace them before QA
+- **Hosting:** Video, photography, and logos are hosted in Storefront > Assets and linked by CDN address, not pushed under the theme's `assets/`. Export and validate them as below, then upload and link them with [`storefront-media-library.md`](storefront-media-library.md). Only CSS, JS, fonts, icons, settings-selected images, and heroes that must stay wider than 2,000 px are pushed as theme assets
 - **Icons:** Prefer inline SVG (smallest payload, style-able) or an icon font. Avoid individual image files for icons
 - **Optimization:** All assets serve via CDN. Keep routine images under 200KB when quality allows. `ntk` supports WebP, but the current accepted extension list does not include AVIF.
 - **Optimization timing:** Optimize after confirming the correct source asset is selected, but before assembling the design into the theme.
@@ -149,8 +150,8 @@ Name by storefront role, not the raw Figma layer name. Avoid spaces, version suf
 - Check actual dimensions after export and put matching `width`/`height` attributes in templates to reduce layout shift.
 - Confirm transparent logos/product cutouts have an alpha channel. A white-background logo exported as PNG is still wrong if the design expects transparency.
 - Confirm file size and visual quality after compression. Do not crush medical/product detail just to hit an arbitrary byte target.
-- Local asset files live under `assets/`, but `asset_url` paths are relative to the asset root. Example: `assets/img/merchant-slug/hero.jpg` renders as `{{ 'img/merchant-slug/hero.jpg'|asset_url }}`.
-- `ntk` pushes nested asset paths as their relative template names, such as `assets/img/merchant-slug/logos/press-logo.png`. Push exact changed files: `ntk push assets/img/merchant-slug/logos/press-logo.png partials/home.html`.
+- Exports are staged under `assets/` so the validator below can read them, and `asset_url` paths are relative to the asset root: `assets/img/merchant-slug/hero.jpg` has the asset path `img/merchant-slug/hero.jpg`. A file hosted in Storefront > Assets takes that path with each `/` replaced by `--` as its library name, and the template links its CDN address instead of `{{ 'img/merchant-slug/hero.jpg'|asset_url }}`.
+- For a file that stays in the theme, `ntk` pushes nested asset paths as their relative template names. Push exact changed files: `ntk push assets/img/merchant-slug/hero-wide.jpg partials/home.html`. Do not push staged exports that are hosted in the library.
 - Root-level `manifest.json` is not part of the `ntk` accepted patterns. JSON under `assets/**/*.json`, `configs/**/*.json`, and `locales/**/*.json` is accepted. Do not store Figma file keys, node IDs, review notes, or clean-export attestations under `assets/` unless you are comfortable publishing that metadata through the storefront CDN.
 
 **Manifest pattern**

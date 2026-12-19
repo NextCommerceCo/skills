@@ -8,6 +8,7 @@ SKILL = ROOT / "SKILL.md"
 MODE_SECTIONS = (
     ("## Implementation-Handoff Entry Contract", "references/handoff-entry.md"),
     ("## From an Empty Store (Greenfield Path)", "references/greenfield-path.md"),
+    ("## Theme Media in Storefront > Assets", "references/storefront-media-library.md"),
     ("## Design to Theme Workflow", "references/design-to-theme.md"),
     ("## Task Recipes", "references/task-recipes.md"),
     ("## Deployment Workflow", "references/deployment-workflow.md"),

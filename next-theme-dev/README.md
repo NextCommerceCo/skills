@@ -23,6 +23,9 @@ It knows:
   browser automation dependency.
 - Ready-made recipes: brand colors and fonts, custom pages, product page
   redesigns, side cart changes, navigation, translations.
+- Where a theme's videos, photos, and logos belong: in your store's media
+  library (**Storefront > Assets**), linked from the theme, so the theme
+  itself stays small and quick to sync.
 - The hard-won gotchas that silently break themes, plus the platform and
   Spark behaviors a theme must be built around, each with a check.
 

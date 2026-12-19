@@ -1,6 +1,6 @@
 ---
 name: next-theme-dev
-version: 1.17.5
+version: 1.18.0
 description: |
   Next Commerce theme development for Spark, Intro Bootstrap, and custom
   storefront themes. Use when building, modifying, or debugging themes with
@@ -55,6 +55,7 @@ This skill works with any AI coding tool that can load a markdown file as contex
 | Starting from an empty store (choose Spark, Intro Bootstrap, or custom theme) | `references/greenfield-path.md` |
 | Design-to-theme build and visual/geometry fidelity loop | `references/design-to-theme.md`, `references/geometry-and-readback-gates.md` |
 | Feature implementation recipes (side cart, menus, templates, translations) | `references/task-recipes.md` |
+| Adding, moving, or linking theme video, photography, or logos (Storefront > Assets) | `references/storefront-media-library.md` |
 | Pushing and verifying a theme | `references/deployment-workflow.md`, `references/geometry-and-readback-gates.md` |
 | Pushing to, publishing, or activating the active theme (conditional) | `references/active-theme-publish-and-qa.md` |
 | Optional git-based deploy workflow (`scripts/theme-deploy.py`) | `references/git-theme-workflow.md` |
@@ -222,7 +223,7 @@ Every Next Commerce theme follows this structure:
 
 ```
 theme/
-├── assets/          # CSS, JS, images, fonts (served via CDN)
+├── assets/          # CSS, JS, fonts, icons, settings-selected images (served via CDN)
 ├── configs/
 │   ├── settings_schema.json   # Theme editor field definitions
 │   └── settings_data.json     # Stored setting values
@@ -233,6 +234,10 @@ theme/
 ├── sass/ or css/    # Source stylesheets (sass/ for SCSS, css/ for Tailwind)
 └── templates/       # Page templates (index.html, catalogue/, blog/, etc.)
 ```
+
+Video, photography, and logos do not belong in `assets/`. They live in the
+store's media library, **Storefront > Assets**, and templates link to their CDN
+addresses (see "Theme Media in Storefront > Assets").
 
 Checkout is not part of a theme. Checkout designs are store-global and set in
 the dashboard. `ntk push` and `ntk watch` skip `checkout/` without an error,
@@ -598,8 +603,9 @@ until the exact behavior is confirmed in that starter and version.
 | **Shared** | **Preview session pinning** | Visiting `?preview_theme=<theme_id>` pins that browser session with a cookie. Use the preview indicator's **Exit preview** action or visit `/?deactivate-theme=true`; a plain URL does not exit preview |
 | **Shared** | **ntk accepted directories** | Push and watch upload only assets, configs, layouts, locales, partials, templates, and sass (`.scss` only), with the extensions under "Supported File Types". Anything else, including `checkout/`, `manifest.json`, and root files, is dropped without an error; the printed upload count is the only signal |
 | **Shared** | **Push never deletes** | `ntk push` uploads named files one by one, stops at the first failure, and never deletes remote files. Only `ntk watch` deletes (when a local file is removed). A file removed locally stays on the theme until deleted another way; read back after every push |
-| **Shared** | **Asset path mapping** | A local file like `assets/img/merchant/hero.jpg` is uploaded as `assets/img/merchant/hero.jpg`, but templates reference it without the `assets/` prefix: `{{ 'img/merchant/hero.jpg'|asset_url }}` |
-| **Shared** | **No relative `url()` to assets inside stylesheets** | `.css` and `.js` are stored in the store database and served through the application (CloudFront host); every other asset is served from a shared S3 bucket on a different host, and S3 renames re-uploaded files. A relative `url('fonts/x.woff2')` inside `assets/main.css` therefore requests the wrong host and returns an empty HTTP 200, not a 404: the font never decodes and no request fails. Reference fonts, background images, masks, and cursors from a template with `{{ 'fonts/x.woff2'|asset_url }}` (e.g. an inline `<style>` in `layouts/base.html`), never from a relative or hard-coded CDN URL. See the Assets note at `https://developers.nextcommerce.com/docs/storefront/themes#assets` |
+| **Shared** | **Theme media in the theme** | Video, photography, and logos under `assets/` make every pull, push, and sync diff carry hundreds of megabytes. Host them in Storefront > Assets and link the CDN address (see "Theme Media in Storefront > Assets"). A file removed from the theme this way stays on the store until deleted through the Admin API |
+| **Shared** | **Asset path mapping** | For files that stay in the theme, a local file like `assets/img/merchant/hero.jpg` is uploaded as `assets/img/merchant/hero.jpg`, but templates reference it without the `assets/` prefix: `{{ 'img/merchant/hero.jpg'|asset_url }}` |
+| **Shared** | **No relative `url()` to assets inside stylesheets** | `.css` and `.js` are stored in the store database and served through the application (CloudFront host); every other asset is served from a shared S3 bucket on a different host, and S3 renames re-uploaded files. A relative `url('fonts/x.woff2')` inside `assets/main.css` therefore requests the wrong host and returns an empty HTTP 200, not a 404: the font never decodes and no request fails. Reference fonts, background images, masks, and cursors from a template with `{{ 'fonts/x.woff2'|asset_url }}` (e.g. an inline `<style>` in `layouts/base.html`), never from a relative URL or a hard-coded theme-asset CDN URL. A Storefront > Assets address is not a theme asset: it is absolute and fixed, so it does not have this problem. See the Assets note at `https://developers.nextcommerce.com/docs/storefront/themes#assets` |
 | **Shared** | **Figma export overlays** | Figma frames often include labels, badges, card UI, shadows, or text that the theme also renders. Inspect the node tree before export; export the clean underlying image/fill when the overlay is theme UI |
 | **Shared** | **Build artifacts must be committed** | The platform doesn't compile CSS/JS server-side and doesn't preserve binaries on push. Compiled CSS must be checked in or the theme is unstyled on install. Gitignore the toolchain and commit the artifact |
 | **Shared** | **Stale stored cart IDs** | A cached cart ID (sessionStorage/cookie) goes dead after checkout completion or expiry, but mutations against it return HTTP 200 with a null payload + `errors` — silent failure if you only check truthiness. Discard the ID and recover via `createCart` (returns the session's current cart); never retry the dead ID |
@@ -628,6 +634,35 @@ Some theme features require **both** theme settings AND dashboard configuration 
 **Without the matching Offer, the theme UI will promise something it can't deliver** — e.g., the progress bar says "Free shipping at $50!" but checkout still charges shipping.
 
 When adding these settings to `settings_schema.json`, include help text pointing merchants to the relevant dashboard setup. A link to documentation is the minimum viable approach.
+
+---
+
+## Theme Media in Storefront > Assets
+
+Host a theme's video, photography, and logos in the store's media library,
+**Storefront > Assets**, and link templates to the CDN address of each file.
+Do not bundle them under the theme's `assets/`. Load
+[`references/storefront-media-library.md`](references/storefront-media-library.md)
+before adding, moving, or linking theme media. The procedure:
+
+1. **Inventory** every media reference, including names built with `add:`.
+2. **Name** each file for a flat library: the asset path with each `/`
+   replaced by `--` (`img/example-store/hero.jpg` becomes
+   `img--example-store--hero.jpg`).
+3. **Prepare** images at 2,000 px wide or less (the library scales wider
+   images down and recompresses many JPGs and PNGs) and video under 100 MiB.
+4. **Upload** with the Admin API (`POST /api/admin/assets/`, scopes
+   `assets:read` and `assets:write`) after the operator approves the file
+   list, and check each returned name.
+5. **Link** templates to the returned CDN address and drop `|asset_url` from
+   those values. Generate addresses from one prefix so the host can change in
+   one place.
+6. **Keep in the theme** CSS, JS, fonts, icons, images selected by Theme
+   Editor settings, and heroes that must stay wider than 2,000 px.
+7. **Verify** each CDN copy against its original, then check every media
+   address on every affected page at desktop, tablet, and mobile widths.
+8. **Clean up** old theme copies only on an inactive theme, only after
+   verification, and only with operator approval: `ntk push` never deletes.
 
 ---
 
@@ -703,6 +738,10 @@ ntk recognizes these extensions:
 - **Styles:** `.css`, `.scss`
 - **Scripts:** `.js`
 - **Media:** `.woff2`, `.gif`, `.ico`, `.png`, `.jpg`, `.jpeg`, `.svg`, `.eot`, `.ttf`, `.woff`, `.webp`, `.mp4`, `.webm`, `.mp3`, `.pdf`
+
+Theme Kit accepting a media type does not make the theme the place for it:
+video, photography, and logos go to Storefront > Assets (see "Theme Media in
+Storefront > Assets").
 
 Theme Kit 1.3.0 ignores files outside its accepted path and extension patterns
 when `ntk push` builds the upload list. It does not validate those files or
