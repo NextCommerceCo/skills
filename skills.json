@@ -357,7 +357,7 @@
       ],
       "prerequisites": [
         "Node.js + npm",
-        "A CPK project root (sellmore.campaigns.cpk or equivalent)",
+        "A CPK project root: the folder that holds one folder per brand",
         "CPK_ROOT environment variable or path to campaign root",
         "Campaign Cart API key for the selected campaign when available; a scaffold without one runs against the starter templates' demo campaign"
       ],
