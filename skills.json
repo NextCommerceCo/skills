@@ -171,9 +171,9 @@
       "prerequisites": [
         "Python 3.10 or newer (standard library only)",
         "A pull of the store's live theme and a clone of NextCommerceCo/spark at the fork commit",
-        "A Next Commerce theme API key (themes:read, themes:write) handled as next-theme-dev describes",
+        "A Next Commerce theme API key (themes:read, themes:write; assets:read, assets:write to host theme media in Storefront > Assets) handled as next-theme-dev describes",
         "A headless browser tool for captures and checks; the skill does not bundle browser automation",
-        "The store owner's approval for pushes, settings writes, and activation",
+        "The store owner's approval for pushes, media library uploads, settings writes, and activation",
         "next-theme-dev, next-theme-design, and next-theme-figma installed alongside"
       ],
       "safety": {
@@ -181,7 +181,7 @@
         "writes_local": true,
         "requires_approval": true,
         "network": "next-storefront-theme-api",
-        "notes": "The inventory script is offline and never reads config.yml. Store writes go only to a new unpublished theme through next-theme-dev's push guard, with every pre-existing theme protected. Settings writes and activation need the owner's explicit approval; the owner publishes in the dashboard. Checkout is never pushed. Browser checks block analytics hosts and place no orders."
+        "notes": "The inventory script is offline and never reads config.yml. Store writes go only to a new unpublished theme through next-theme-dev's push guard, with every pre-existing theme protected, and to the store media library (Storefront > Assets) through next-theme-dev's media procedure after the owner approves the file list. Settings writes and activation need the owner's explicit approval; the owner publishes in the dashboard. Checkout is never pushed. Browser checks block analytics hosts and place no orders."
       }
     },
     {

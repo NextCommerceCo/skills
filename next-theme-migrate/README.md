@@ -22,7 +22,8 @@ with its own skill.
 
 > [!IMPORTANT]
 > Your live theme is never changed. The assistant only uploads to the new,
-> unpublished theme, and only after you say yes. Changing saved theme settings
+> unpublished theme and, for its videos, photos and logos, to your store's
+> media library (Storefront > Assets), and only after you say yes. Changing saved theme settings
 > and publishing the new theme also need your yes, and publishing is done by
 > you in the dashboard.
 
@@ -30,8 +31,8 @@ with its own skill.
 
 | Item | Why |
 |---|---|
-| Who approves for the store | Uploads, settings changes and the switch-over need that person's yes |
-| A theme access key for the store | To read the live theme and upload the new one |
+| Who approves for the store | Uploads, media library uploads, settings changes and the switch-over need that person's yes |
+| A theme access key for the store, with the assets permissions (read and write) | To read the live theme, upload the new one, and put its videos, photos and logos in your store's media library |
 | The list of apps installed on the store | The theme key cannot see apps; read them from Apps in the dashboard |
 | A copy of the Spark theme | The starting point for the new theme |
 | A browser your assistant can drive in the background | For screenshots and checks; nothing is ordered |
