@@ -24,7 +24,9 @@ class EntrypointTest(unittest.TestCase):
         for phrase in ("Spark built-ins first", "Never port compiled bundles",
                        "Inconclusive never counts as pass", "Never try to push it",
                        "references/git-theme-workflow.md", "scripts/theme-deploy.py",
-                       "references/platform-behaviors.md", "final newline"):
+                       "references/platform-behaviors.md", "final newline",
+                       "references/storefront-media-library.md",
+                       "wider than 2,000 px", "`assets:write`"):
             self.assertIn(phrase, ENTRY)
         for phase in range(9):
             self.assertRegex(ENTRY, rf"(?m)^### {phase}\. ")

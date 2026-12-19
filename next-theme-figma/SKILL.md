@@ -1,6 +1,6 @@
 ---
 name: next-theme-figma
-version: 0.10.2
+version: 0.10.3
 description: |
   Audit, inspect, extract assets from, and prepare Figma storefront designs as
   a validated handoff package for next-theme-dev (Spark, Intro Bootstrap, or
@@ -201,7 +201,7 @@ Run `infer-section` on every frame name and record its `spark_section` and
 
 ### 5. Create Asset And Divergence Ledgers
 
-For every asset, record the source node ID, prefix/type, target filename, format, dimensions, alpha needs, optimization status, canvas-rendered status, and whether theme/backend product media should replace it. Read `references/asset-export-rules.md`.
+For every asset, record the source node ID, prefix/type, target filename, format, dimensions, alpha needs, optimization status, canvas-rendered status, and whether theme/backend product media should replace it. Read `references/asset-export-rules.md`, including "Storefront Hosting": `next-theme-dev` hosts video, photography, and logos in Storefront > Assets, so export photography at 2,000 px wide or less.
 
 For every place where Figma should not be implemented literally, add a platform divergence entry. Read the commerce-surface reference for the recorded `theme_family`; common divergences include PDP gallery/carousel behavior, product image aspect ratios, variant control names, price/availability bindings, add-to-cart form contracts, cart drawer hooks, subscriptions, reviews/apps, and cached header/account/cart state.
 

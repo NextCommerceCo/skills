@@ -116,6 +116,27 @@ assets/img/example-store/pdp/how-it-works.jpg
 
 Name by storefront role, not raw Figma layer names. Store source node IDs in the manifest, not filenames.
 
+## Storefront Hosting
+
+Video, photography, and logos are not pushed as theme files. `next-theme-dev`
+hosts them in the store's media library, **Storefront > Assets**, and links
+templates to their CDN addresses. Its procedure is in
+`next-theme-dev/references/storefront-media-library.md`. This skill's export
+contract does not change: keep the `path` under `assets/` and the
+`asset_url_path` above. `next-theme-dev` stages and validates the files there,
+then derives each library name from `asset_url_path` by replacing every `/`
+with `--`.
+
+What this means for exports:
+
+- Export photography at 2,000 px wide or less. The library scales wider
+  images down to 2,000 px and recompresses many JPGs and PNGs. When a hero
+  must stay wider, say so in the asset's `notes` so it stays a theme asset.
+- Prefer SVG or WebP when the delivered bytes must match the export; the
+  library returns them unchanged.
+- Images that merchants choose in Theme Editor settings stay in the theme.
+  Record those assets' setting in `notes`.
+
 ## Optimization
 
 Optimize only after source selection and crops are approved. Do not repeatedly compress while visually iterating. Keep reference screenshots uncompressed.

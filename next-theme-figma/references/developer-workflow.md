@@ -73,6 +73,10 @@ Avoid assets for:
 - Product cards where backend data should drive content.
 - Whole pages/sections, unless approved as `screenshot-fallback`.
 
+Exported video, photography, and logos are hosted in Storefront > Assets
+when `next-theme-dev` builds the theme; see "Storefront Hosting" in
+`references/asset-export-rules.md`.
+
 ## Visual Verification Loop
 
 Preflight screenshot capability before implementation handoff. Use this

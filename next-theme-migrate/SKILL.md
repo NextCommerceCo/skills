@@ -1,6 +1,6 @@
 ---
 name: next-theme-migrate
-version: 0.1.1
+version: 0.1.2
 description: |
   Migrate a NEXT store's live Intro Bootstrap or custom theme to a Spark fork
   as a new unpublished theme, preserving storefront behavior and analytics.
@@ -47,15 +47,17 @@ re-derive what it provides.
 ## Before You Start
 
 - **Owner.** Name the person who approves for this store (the merchant or the
-  person they named). Three things always need their yes in their own words:
-  any push to the store (creating the preview theme included), any write of
-  `configs/settings_data.json`, and activation. A standing yes for pushing
+  person they named). Four things always need their yes in their own words:
+  any push to the store (creating the preview theme included), any upload to
+  the store's media library (Storefront > Assets; they approve the file
+  list), any write of `configs/settings_data.json`, and activation. A standing yes for pushing
   reviewed files to the one preview theme is fine; each deliberately altered
   push (a diagnostic template, a negative control) still needs its own yes.
 - **Read-only themes.** The live theme and every theme that existed before
   this migration are never written. No `ntk watch`, no pathless `ntk push`.
 - **Inputs.** A theme API key handled as next-theme-dev's credential section
-  says, a clone of `NextCommerceCo/spark` at the commit you will fork, Python
+  says, with `assets:read` and `assets:write` added when the fork hosts media
+  in Storefront > Assets, a clone of `NextCommerceCo/spark` at the commit you will fork, Python
   3.10 or newer, and a headless browser for captures and checks.
 - **No live side effects.** In every browser check, block the analytics hosts
   the store uses and assert on what the page publishes instead. Place no
@@ -167,6 +169,15 @@ Layout, header, footer, menus, tokens and fonts first, then:
   brief loads on the live theme. A 4xx or browser-blocked stylesheet, font or
   media file is a live-theme defect for the owner to rule on under the porting
   rule; never carry it unexamined.
+- **Theme media.** Sort every media file the fork still uses by the "What
+  goes where" table in next-theme-dev `references/storefront-media-library.md`.
+  Video, photography, and logos go to Storefront > Assets and are linked by
+  CDN address, not copied into the fork's `assets/`. These stay theme assets,
+  as the SOP's exceptions say: images chosen in Theme Editor settings (with the
+  saved values that point at them; activation re-syncs those from the live
+  theme), heroes that must stay wider than 2,000 px (the library scales wider
+  images down, which would break parity), icons, and fonts. The source
+  theme's own files are never deleted: it is the rollback.
 - **Locales.** Every key the theme uses must exist in every locale file: a
   lookup of an absent key can switch the rest of the page to the default
   language. Spark's tests also require all its locale files to share one key
@@ -284,7 +295,7 @@ request. It reads the source theme folders (`assets`, `checkout`, `configs`,
 | `checkout` | `checkout/` files and the dashboard-only note |
 | `settings` | source settings matched to Spark by id (with type check), source-only, Spark-only, saved values without schema, values pointing at `uploads/`, source-only types Spark's schema never uses |
 | `locales` | `{% t %}` keys missing from Spark's locale files (per file), keys missing from the source's own default file, dynamic lookups to check by hand |
-| `assets` | theme JS and CSS with sizes; compiled or vendored files marked reference only; image and font counts |
+| `assets` | theme JS and CSS with sizes; compiled or vendored files marked reference only; image and font counts (the image count also includes `.mp4`, `.webm`, `.svg`, and `.ico`; sort each file the fork uses under "Theme media") |
 | `third_party` | script domains, other external hosts (stylesheets, fonts, media, links), pixel signatures hard-coded in templates |
 | `tags` | tag counts, `core_js`, `pixels`, `csrf_token`, app hooks on both sides |
 | `behaviours` | heuristic seeds: side cart, upsell, order bump, gift or progress bar, reviews, subscriptions |
@@ -300,7 +311,7 @@ its files when the phase 0 pull is gone. Exit codes: 0 written, 1 bad input,
 | Need | Skill |
 |---|---|
 | Capture live pages, sections, geometry, copy, behaviours | next-theme-design |
-| Package format, build, gates, uploads, git workflow, platform traps | next-theme-dev |
+| Package format, build, gates, uploads, media hosting in Storefront > Assets, git workflow, platform traps | next-theme-dev |
 | Spark section roster | next-theme-figma `references/spark-section-roster.md` |
 
 Record each declared difference as a divergence-ledger entry in the handoff
