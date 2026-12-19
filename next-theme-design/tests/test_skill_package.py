@@ -87,6 +87,12 @@ class EntrypointTest(unittest.TestCase):
         self.assertIn("This skill stops at the handoff", self.entry)
         self.assertNotRegex(self.entry, r"(?m)^\s*ntk (?:push|watch|init|checkout)")
 
+    def test_points_media_hosting_at_the_dev_sop(self):
+        rel = "references/storefront-media-library.md"
+        self.assertIn("`<dev-dir>/{}`".format(rel), self.entry)
+        self.assertTrue((SKILL.parent / "next-theme-dev" / rel).is_file())
+        self.assertIn("This skill\n  uploads nothing.", self.entry)
+
     def test_package_holds_only_what_the_skill_needs(self):
         files = sorted(
             path.relative_to(SKILL).as_posix()

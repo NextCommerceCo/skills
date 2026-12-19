@@ -1,6 +1,6 @@
 ---
 name: next-theme-design
-version: 0.1.1
+version: 0.1.2
 description: |
   Capture a live website or its HTML at desktop, tablet, and mobile widths into
   a validated design handoff package for next-theme-dev: sections, geometry,
@@ -192,6 +192,12 @@ python3 <design-dir>/scripts/design-package.py draft-styles --package <package> 
   (only when reuse is declared, into the package's `media/`), or
   `replacement-needed` with the missing `target_asset`. Never carry source
   trackers or vendor checkout scripts into a package.
+  When the theme is built, `next-theme-dev` hosts video, photography, and
+  logos in the store's media library, **Storefront > Assets**, not in the
+  theme (`<dev-dir>/references/storefront-media-library.md`). This skill
+  uploads nothing. Record `natural_width` for every image: the library scales
+  images wider than 2,000 px down to 2,000 px. When an image must keep a
+  larger width, or a video is over 100 MiB, say so in the asset's `notes`.
 - **Behaviors.** Record responsive order, sticky elements, motion (from the
   motion capture's `animations`), media (duration, autoplay, loop, muted),
   CTA destinations (from `links`), and accessible text, each with the

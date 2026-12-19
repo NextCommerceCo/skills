@@ -51,7 +51,7 @@
     {
       "id": "next-theme-design",
       "name": "Theme Live-Site Handoff",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "path": "next-theme-design/SKILL.md",
       "domain": "storefronts",
       "description": "Turn a live website or its HTML into a validated handoff package for next-theme-dev: captures at three widths, sections, geometry, copy decisions, styles, behaviors, and commerce divergences.",
