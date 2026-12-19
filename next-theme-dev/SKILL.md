@@ -651,9 +651,12 @@ before adding, moving, or linking theme media. The procedure:
    `img--example-store--hero.jpg`).
 3. **Prepare** images at 2,000 px wide or less (the library scales wider
    images down and recompresses many JPGs and PNGs) and video under 100 MiB.
+   Stop `ntk watch` first and keep it stopped through cleanup: it would upload
+   the staged exports.
 4. **Upload** with the Admin API (`POST /api/admin/assets/`, scopes
    `assets:read` and `assets:write`) after the operator approves the file
-   list, and check each returned name.
+   list. Library names are not unique: match names exactly against a full
+   listing, stop on duplicates, and check each returned name.
 5. **Link** templates to the returned CDN address and drop `|asset_url` from
    those values. Generate addresses from one prefix so the host can change in
    one place.

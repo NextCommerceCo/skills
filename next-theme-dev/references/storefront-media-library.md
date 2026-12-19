@@ -35,6 +35,13 @@ the library, the theme stays a few megabytes of templates, CSS, and JS.
   `themes:write`. Keep the key in an environment variable such as
   `NEXT_ADMIN_API_TOKEN`; never write it into the theme, a manifest, or a
   commit.
+- **No `ntk watch` from staging through cleanup.** `ntk watch` uploads every
+  file added or changed under the checkout and deletes the store file when a
+  local file is removed. Staging exports under `assets/` (Step 3) would upload
+  them to the theme, and removing them later would delete store files. Stop
+  any running watch before Step 3 and keep it stopped until Step 8 is
+  finished. Name files in every `ntk push` (never a bare push) so staged
+  exports are never sent.
 - **Operator approval.** An upload writes to the store's shared media
   library, and the cleanup step deletes theme files. Before uploading, show
   the operator the store and the list of file names, and get explicit
@@ -97,7 +104,8 @@ of the CDN address, so it must stay unique in the store's library.
   sit under the checkout's `assets/` (the validator reads files there). It
   checks image types only (`.gif`, `.ico`, `.jpg`, `.jpeg`, `.png`, `.svg`,
   `.webp`). Check video by hand: an `.mp4` file, under 100 MiB, that plays.
-  The local copies are working files: do not push them.
+  The local copies are working files: confirm `ntk watch` is stopped before
+  staging them, and do not push them.
 
 ### Step 4: Upload
 
@@ -123,8 +131,19 @@ Check that `name` and the last part of `file` both equal the name you sent.
 If either differs, the library changed it: stop, find the conflict with the
 list call below, and do not link an address you did not expect.
 
-Before a batch, list the library by name (`GET .../api/admin/assets/?name=<name>`)
-and skip files that are already there, so a rerun does not upload duplicates.
+**Before a batch, check what is already there.** Library names are not
+unique, and the `?name=` filter matches case-insensitive substrings, so a
+filtered list is not proof that a name exists or is free. Build the full
+listing with the Step 5 script and compare each name exactly (case-sensitive):
+
+| Exact matches | Action |
+|---|---|
+| 0 | Upload. |
+| 1 | Reuse it only after proving its content matches the export (Step 7, check 1). JPG and PNG are recompressed, so a match cannot be proved byte for byte: upload the export under a new name (for example `...--hero-v2.jpg`) instead. |
+| More than 1 | Stop. Do not upload or link that name until the operator has decided which asset is correct and the others are renamed or removed. |
+
+After the batch, run the listing again: every uploaded name must appear
+exactly once.
 
 ### Step 5: List what is in the library
 
@@ -134,7 +153,9 @@ are cursor-paginated: follow `next` until it is `null`. Each result carries
 
 The script below sends the API key only to the store's own
 `/api/admin/assets/` path over HTTPS. It refuses a `next` link that leaves
-that origin or path, and it refuses redirects.
+that origin or path, and it refuses redirects. It writes every asset under
+its exact name, keeps all assets that share a name, lists those names on
+stderr, and exits with status 3 when there are any.
 
 ```bash
 python3 - "$STORE" > library.json <<'PY'
@@ -164,14 +185,20 @@ headers = {
 url, found = base.geturl(), {}
 while url:
     page = json.load(opener.open(urllib.request.Request(url, headers=headers)))
-    found.update({a["name"]: a["file"] for a in page["results"]})
+    for a in page["results"]:
+        found.setdefault(a["name"], []).append({"id": a["id"], "file": a["file"]})
     url = safe(page["next"], url) if page.get("next") else None
 json.dump(found, sys.stdout, indent=2, sort_keys=True)
+dupes = sorted(n for n, items in found.items() if len(items) > 1)
+for name in dupes:
+    print("duplicate name:", name, file=sys.stderr)
+sys.exit(3 if dupes else 0)
 PY
 ```
 
 Write `library.json` to a scratch or `docs/` location, not under `assets/`.
-Confirm every name in the manifest is present before rewriting templates.
+Before rewriting templates, confirm that every name in the manifest appears
+in it exactly once and that its `file` is the `cdn_url` recorded for it.
 
 ### Step 6: Link templates to the CDN
 
@@ -260,11 +287,22 @@ filter is not in the published schema, so a platform change could alter it,
 and a DELETE that ignored it could remove more than one file. Run the canary
 below on the same store before every cleanup.
 
-**Canary first.** On the inactive theme, push a throwaway file such as
-`assets/delete-canary.css` (through the "Live Theme Mutation Approval Gate").
-Pull the whole theme into scratch as a backup, DELETE the canary by name,
-then pull again and compare. Continue only if the canary is the one file that
-disappeared.
+**Canary first**, on the inactive theme, in this order:
+
+1. **Back up.** Pull the whole theme into scratch (the fail-fast pull in "Sync
+   Before Editing"). This is the backup and the baseline.
+2. **Pick a name that does not exist.** A push to an existing path updates
+   that file, so a fixed name could overwrite a real one. Generate a unique
+   name, for example
+   `assets/delete-canary-$(python3 -c 'import uuid; print(uuid.uuid4().hex)').css`,
+   and confirm the backup has no file at that path.
+3. **Push only the canary**, through the "Live Theme Mutation Approval Gate".
+   Pull again and confirm the only change from the backup is the new canary.
+4. **DELETE the canary by name.** Pull again and confirm the theme matches the
+   backup exactly: the canary is gone and nothing else is missing or changed.
+
+Stop at the first step that does not hold. Remove the local canary file
+afterwards; watch is already stopped (see "Requirements").
 
 Only delete a real file when all of these hold:
 
