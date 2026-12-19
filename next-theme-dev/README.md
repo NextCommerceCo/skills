@@ -53,6 +53,8 @@ That is an owner-approved project with its own sibling skill,
   installation with a separate system Python package.
 - **A Next Commerce store** with an API key that has theme permissions,
   created as an OAuth app under **Storefront admin > Settings > API Access**.
+  To put the theme's videos, photos, and logos in your store's media library,
+  the same key also needs the assets permissions (read and write).
 - **The theme's folder on your computer**, with its connection settings file
   pointing at your store and theme. Your assistant sets this up if it's
   missing, and can look up the theme ID for you.

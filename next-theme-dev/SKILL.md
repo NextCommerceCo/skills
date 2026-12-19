@@ -662,7 +662,8 @@ before adding, moving, or linking theme media. The procedure:
 7. **Verify** each CDN copy against its original, then check every media
    address on every affected page at desktop, tablet, and mobile widths.
 8. **Clean up** old theme copies only on an inactive theme, only after
-   verification, and only with operator approval: `ntk push` never deletes.
+   verification and a canary delete, and only with operator approval:
+   `ntk push` never deletes.
 
 ---
 

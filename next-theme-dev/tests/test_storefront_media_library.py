@@ -53,6 +53,17 @@ class StorefrontMediaLibraryTest(unittest.TestCase):
         self.assertIn("/api/admin/themes/<theme_id>/templates/?name=", self.ref)
         self.assertIn("**inactive**", self.ref)
         self.assertIn("`ntk watch` does delete", self.ref)
+        self.assertIn("**Canary first.**", self.ref)
+        self.assertIn("behaves differently on GET and DELETE", self.ref)
+
+    def test_listing_keeps_the_token_on_the_store(self):
+        self.assertIn("class NoRedirect", self.ref)
+        self.assertIn("refusing pagination link outside the store API", self.ref)
+        self.assertNotIn("urllib.request.urlopen(", self.ref)
+
+    def test_catalog_lists_the_library_scopes(self):
+        catalog = (ROOT.parent / "skills.json").read_text(encoding="utf-8")
+        self.assertIn("assets:read, assets:write", catalog)
 
     def test_design_workflow_no_longer_pushes_media_into_the_theme(self):
         design = DESIGN.read_text(encoding="utf-8")

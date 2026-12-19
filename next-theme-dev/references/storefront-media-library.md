@@ -58,8 +58,12 @@ The second search finds names built with `add:`, such as
 one stands for every value it can produce; list them all.
 
 Record the mapping in the asset manifest kept outside `assets/` (for example
-`docs/<store>-asset-manifest.json`): theme path, library name, and, after
-upload, the CDN address. Leave out the exceptions below.
+`docs/<store>-asset-manifest.json`). Image entries use the fields
+`scripts/validate-theme-assets.py` requires (see "Manifest pattern" in
+`references/design-to-theme.md`) plus `library_name` and, after upload,
+`cdn_url`; the validator accepts those two extra fields. Video entries record
+`path`, `library_name`, and `cdn_url` in a separate `videos` list, because the
+validator checks images only. Leave out the exceptions below.
 
 ### Step 2: Name files for a flat library
 
@@ -89,9 +93,11 @@ of the CDN address, so it must stay unique in the store's library.
 - Use WebP or SVG where the bytes must not change.
 - Compress video over 100 MiB before upload. For any other file type, make one
   test upload and check the result before relying on it.
-- Run `scripts/validate-theme-assets.py` on the export while the files still
-  sit under the checkout's `assets/` (the validator reads files there). The
-  local copies are working files: do not push them.
+- Run `scripts/validate-theme-assets.py` on the image exports while they still
+  sit under the checkout's `assets/` (the validator reads files there). It
+  checks image types only (`.gif`, `.ico`, `.jpg`, `.jpeg`, `.png`, `.svg`,
+  `.webp`). Check video by hand: an `.mp4` file, under 100 MiB, that plays.
+  The local copies are working files: do not push them.
 
 ### Step 4: Upload
 
@@ -126,19 +132,40 @@ and skip files that are already there, so a rerun does not upload duplicates.
 are cursor-paginated: follow `next` until it is `null`. Each result carries
 `id`, `name`, and `file`.
 
+The script below sends the API key only to the store's own
+`/api/admin/assets/` path over HTTPS. It refuses a `next` link that leaves
+that origin or path, and it refuses redirects.
+
 ```bash
 python3 - "$STORE" > library.json <<'PY'
-import json, os, sys, urllib.request
-url = sys.argv[1] + "/api/admin/assets/"
+import json, os, sys, urllib.error, urllib.parse, urllib.request
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "refusing redirect to " + newurl, headers, fp)
+
+base = urllib.parse.urlparse(sys.argv[1].rstrip("/") + "/api/admin/assets/")
+if base.scheme != "https":
+    sys.exit("store URL must be https")
+
+def safe(next_url, current):
+    url = urllib.parse.urljoin(current, next_url)
+    p = urllib.parse.urlparse(url)
+    if (p.scheme != "https" or p.hostname != base.hostname
+            or p.port not in (None, 443) or not p.path.startswith(base.path)):
+        sys.exit("refusing pagination link outside the store API: " + next_url)
+    return url
+
+opener = urllib.request.build_opener(NoRedirect)
 headers = {
     "Authorization": "Bearer " + os.environ["NEXT_ADMIN_API_TOKEN"],
     "X-29next-API-Version": "2024-04-01",
 }
-found = {}
+url, found = base.geturl(), {}
 while url:
-    page = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=headers)))
+    page = json.load(opener.open(urllib.request.Request(url, headers=headers)))
     found.update({a["name"]: a["file"] for a in page["results"]})
-    url = page.get("next")
+    url = safe(page["next"], url) if page.get("next") else None
 json.dump(found, sys.stdout, indent=2, sort_keys=True)
 PY
 ```
@@ -181,7 +208,8 @@ a library file.
   the storefront works.
 
 After the rewrite, `grep -rn "asset_url" templates partials layouts` should
-show only CSS, JS, fonts, and the exceptions.
+show only CSS, JS, fonts, icon files (such as the favicon and icon SVGs), and
+the exceptions.
 
 ### Exceptions that stay in the theme
 
@@ -224,8 +252,21 @@ curl -sS -X DELETE "$STORE/api/admin/themes/<theme_id>/templates/?name=assets/im
   -H "X-29next-API-Version: 2024-04-01"
 ```
 
-The `?name=` filter is not in the published schema; it was confirmed on a live
-store. Only delete when all of these hold:
+**`?name=` behaves differently on GET and DELETE.** GET on this endpoint
+ignores `?name=` and returns every file, which is why a single-file `ntk pull`
+fails (see "Preamble — Environment Check" in `SKILL.md`). DELETE honours it:
+tested on a live store in December 2026, it removed only the named file. The
+filter is not in the published schema, so a platform change could alter it,
+and a DELETE that ignored it could remove more than one file. Run the canary
+below on the same store before every cleanup.
+
+**Canary first.** On the inactive theme, push a throwaway file such as
+`assets/delete-canary.css` (through the "Live Theme Mutation Approval Gate").
+Pull the whole theme into scratch as a backup, DELETE the canary by name,
+then pull again and compare. Continue only if the canary is the one file that
+disappeared.
+
+Only delete a real file when all of these hold:
 
 - The theme is **inactive**. Never delete files from the active theme.
 - Step 7 passed, and a search of the full theme (templates, partials,
@@ -235,6 +276,6 @@ store. Only delete when all of these hold:
 - The operator approved the exact list of paths. A delete cannot be undone,
   so keep a copy of each file (in git or a full pull) before deleting it.
 
-Delete one file first, pull the whole theme into scratch, and confirm that
-only that file is gone before deleting the rest. Pull and compare again after
-the batch.
+After the canary, delete one real file, pull the whole theme into scratch,
+and confirm that only that file is gone before deleting the rest. Pull and
+compare again after the batch.
