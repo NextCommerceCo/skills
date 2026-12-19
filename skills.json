@@ -140,7 +140,7 @@
     {
       "id": "next-theme-migrate",
       "name": "Theme Migration to Spark",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "path": "next-theme-migrate/SKILL.md",
       "domain": "storefronts",
       "description": "Move a NEXT store from an Intro Bootstrap or custom theme to Spark: inventory the live theme, fork Spark behind a push guard, prove the rebuild against the live theme, and activate with rollback.",

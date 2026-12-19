@@ -1,6 +1,6 @@
 ---
 name: next-theme-migrate
-version: 0.1.1
+version: 0.1.2
 description: |
   Migrate a NEXT store's live Intro Bootstrap or custom theme to a Spark fork
   as a new unpublished theme, preserving storefront behavior and analytics.
@@ -167,6 +167,13 @@ Layout, header, footer, menus, tokens and fonts first, then:
   brief loads on the live theme. A 4xx or browser-blocked stylesheet, font or
   media file is a live-theme defect for the owner to rule on under the porting
   rule; never carry it unexamined.
+- **Theme media.** Do not copy the source theme's video, photography, or
+  logos into the fork's `assets/`. Host each one the fork still uses in
+  Storefront > Assets and link its CDN address, following next-theme-dev
+  `references/storefront-media-library.md`. Images chosen in Theme Editor
+  settings and the saved values that point at them stay as they are;
+  activation re-syncs them from the live theme. The source theme's own
+  files are never deleted: it is the rollback.
 - **Locales.** Every key the theme uses must exist in every locale file: a
   lookup of an absent key can switch the rest of the page to the default
   language. Spark's tests also require all its locale files to share one key
@@ -284,7 +291,7 @@ request. It reads the source theme folders (`assets`, `checkout`, `configs`,
 | `checkout` | `checkout/` files and the dashboard-only note |
 | `settings` | source settings matched to Spark by id (with type check), source-only, Spark-only, saved values without schema, values pointing at `uploads/`, source-only types Spark's schema never uses |
 | `locales` | `{% t %}` keys missing from Spark's locale files (per file), keys missing from the source's own default file, dynamic lookups to check by hand |
-| `assets` | theme JS and CSS with sizes; compiled or vendored files marked reference only; image and font counts |
+| `assets` | theme JS and CSS with sizes; compiled or vendored files marked reference only; image and font counts (images the fork uses go to Storefront > Assets) |
 | `third_party` | script domains, other external hosts (stylesheets, fonts, media, links), pixel signatures hard-coded in templates |
 | `tags` | tag counts, `core_js`, `pixels`, `csrf_token`, app hooks on both sides |
 | `behaviours` | heuristic seeds: side cart, upsell, order bump, gift or progress bar, reviews, subscriptions |
@@ -300,7 +307,7 @@ its files when the phase 0 pull is gone. Exit codes: 0 written, 1 bad input,
 | Need | Skill |
 |---|---|
 | Capture live pages, sections, geometry, copy, behaviours | next-theme-design |
-| Package format, build, gates, uploads, git workflow, platform traps | next-theme-dev |
+| Package format, build, gates, uploads, media hosting in Storefront > Assets, git workflow, platform traps | next-theme-dev |
 | Spark section roster | next-theme-figma `references/spark-section-roster.md` |
 
 Record each declared difference as a divergence-ledger entry in the handoff

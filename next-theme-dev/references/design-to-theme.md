@@ -126,7 +126,9 @@ Only one layer should communicate the same discount. If product art already incl
 
 **Deterministic asset names**
 
-Use lowercase, kebab-case names under a merchant folder:
+Use lowercase, kebab-case names under a merchant folder. These are staging
+paths: the Storefront > Assets library name is the same path without
+`assets/`, with each `/` replaced by `--` (`img--<merchant>--hero.jpg`).
 
 ```text
 assets/img/<merchant>/hero.jpg

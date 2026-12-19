@@ -46,16 +46,20 @@ For example, the per-item data map can be keyed by template slug:
 {
   "overview": {
     "headline": "A clear overview",
-    "hero_asset": "assets/img/overview-hero.webp",
+    "hero_asset": "img--example-store--overview-hero.webp",
     "sections": ["hero", "features", "faq"]
   },
   "details": {
     "headline": "The useful details",
-    "hero_asset": "assets/img/details-hero.webp",
+    "hero_asset": "img--example-store--details-hero.webp",
     "sections": ["hero", "specifications", "faq"]
   }
 }
 ```
+
+Media fields hold Storefront > Assets library names. The generator joins
+each one to a single CDN prefix constant when it writes the templates, which
+keeps the prefix in one place (see `references/storefront-media-library.md`).
 
 Keep the generator and its data inside the theme project, for example in its
 `scripts/` folder, and make every run regenerate every template in the family.
