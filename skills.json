@@ -314,20 +314,20 @@
       "domain": "campaigns",
       "description": "Start or continue a campaign from a URL, design, repo or Map, scaffolding a new campaign-page-kit project when that is the chosen path.",
       "canonical_context": {
-        "role": "Public campaign intake routing and standalone Page Kit scaffold/configuration; a project with a Campaigns OS Build Packet follows that package's bundled next-campaigns-os-setup skill",
+        "role": "Create a new Page Kit campaign in the chosen folder with optional store configuration. Existing campaigns keep their tools and handoff.",
         "campaigns_os_source": "https://github.com/NextCommerceCo/campaigns-os",
-        "orchestration_note": "The public Developer Docs agent setup procedure owns intake, SDK wiring, and order read-back verification; existing Campaigns OS Build Packet projects use their pinned package handoff",
+        "orchestration_note": "Use Developer Docs for intake, local preview, SDK wiring and order verification. A saved Map alone needs no toolkit. Existing Campaigns OS projects follow their pinned workflow.",
         "agent_setup": "https://developers.nextcommerce.com/agent-setup/prompt.md"
       },
       "related_skills": [
         {
           "id": "next-campaigns-create",
-          "relationship": "Upstream Admin API provisioning that creates the campaign, its api_key and package ids before scaffolding"
+          "relationship": "Separate, authorized campaign provisioning when needed. A starter layout requires no campaign or store access."
         },
         {
           "id": "next-campaigns-os",
           "source": "https://github.com/NextCommerceCo/campaigns-os",
-          "relationship": "Canonical public Campaigns OS lifecycle skill"
+          "relationship": "Lifecycle for an existing Campaigns OS project at its pinned version"
         },
         {
           "id": "next-campaigns-os-setup",
@@ -337,12 +337,12 @@
         {
           "id": "next-campaigns-build",
           "source": "https://github.com/NextCommerceCo/campaigns-os",
-          "relationship": "Canonical public Campaigns OS build skill"
+          "relationship": "Page wiring for an existing Campaigns OS Build Packet"
         },
         {
           "id": "next-campaigns-qa",
           "source": "https://github.com/NextCommerceCo/campaigns-os",
-          "relationship": "Canonical public Campaigns OS QA skill"
+          "relationship": "QA for an existing Campaigns OS Build Packet"
         }
       ],
       "triggers": [
@@ -357,16 +357,15 @@
       ],
       "prerequisites": [
         "Node.js + npm",
-        "A CPK project root: the folder that holds one folder per brand",
-        "CPK_ROOT environment variable or path to campaign root",
-        "Campaign Cart API key for the selected campaign when available; a scaffold without one runs against the starter templates' demo campaign"
+        "An empty project folder by default. Use CPK_ROOT and a brand folder only for that workspace convention.",
+        "A campaign name, public route slug and starter family for a new campaign"
       ],
       "safety": {
         "mutates_remote": false,
         "writes_local": true,
         "requires_approval": true,
         "network": "outbound-template-fetch",
-        "notes": "Writes a Campaign Cart API key and store details into local plaintext config (config.js/campaigns.json); review before running. A scaffold without a key is bound to the starter templates' demo campaign and is for layout review only."
+        "notes": "Preserve existing campaigns and agent files. Store details and the optional Campaign Cart API key appear in local plaintext config. A starter without a key uses the demo campaign for layout review only."
       }
     },
     {
