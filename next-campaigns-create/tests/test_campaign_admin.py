@@ -622,7 +622,8 @@ class Recommendation(unittest.TestCase):
         self.assertEqual((row["kind"], row["unit_after"], row["order_total"]), ("single", "0.00", "0.00"))
         hero_row = next(l for l in plan["landed_prices"] if l["tier"] == "Buy 1")
         self.assertEqual(hero_row["unit_after"], "49.95")
-        self.assertTrue(any("noSlot" in h for h in plan["handoff"]))
+        self.assertTrue(any("page builder" in h and "noSlot" in h for h in plan["handoff"]))
+        self.assertNotIn("next-campaigns-setup", "\n".join(plan["handoff"]))
         self.assertTrue(any("Min-spend" in h for h in plan["handoff"]))
 
     def test_gwp_low_ctc_rationale(self):

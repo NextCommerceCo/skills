@@ -1924,7 +1924,7 @@ def recommend(discovery: dict, a: argparse.Namespace) -> dict:
                              "100% with charm rounding would land at the charm cents, not free.")
         if gift_mode == "auto":
             handoff.append(
-                "Gift auto-add is funnel work, not an Offers API field. In next-campaigns-setup, add "
+                "Give the page builder the gift package IDs. In the checkout markup, add "
                 "each gift package as a bundle item with \"noSlot\": true so the SDK silently adds it. "
                 "This skill does not write funnel markup. The engine will not remove the gift if the "
                 "shopper no longer qualifies; qualification is only that the gift is in the cart.")

@@ -106,9 +106,9 @@ Free shipping, if requested, stays on the hero keys, so a gift-only cart
 still pays shipping.
 
 The Offers API does not auto-add the gift, does not remove it when the hero
-is absent, and does not wait for a min spend or hero quantity. Funnel setup
-(`noSlot: true` on a bundle item, or a visible gift choice) is a
-`next-campaigns-setup` handoff.
+is absent, and does not wait for a min spend or hero quantity. The page
+builder adds the gift to the bundle with `noSlot: true` for automatic
+selection or shows a visible gift choice for customer selection.
 
 `--offer-type quantity --gift 7:24.95` keeps the Buy 1/2/3 ladder on the
 hero and adds the same gift composition. The 100% gift offer does not compete

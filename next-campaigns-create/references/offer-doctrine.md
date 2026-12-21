@@ -136,8 +136,8 @@ The gift is free whenever it is in the cart. A gift-only cart is free on the
 line and still pays shipping, because free-shipping offers stay on the hero
 keys. Qualification is cart composition, not hero quantity or spend.
 
-Auto-add versus customer pick is funnel work. `--gift-mode auto` (default)
-hands off to `next-campaigns-setup`: add the gift package as a bundle item
+Give the page builder the gift package IDs. For `--gift-mode auto` (default),
+add the gift package as a bundle item
 with `"noSlot": true`. `--gift-mode select` asks for a visible gift choice.
 This skill does not write funnel markup. The SDK behaviour if a shopper
 removes a `noSlot` item, and whether the engine would auto-remove an

@@ -7,6 +7,11 @@ campaign should be set up, and shows you every change it will make and the
 prices your customers will pay. Nothing is created or changed until you say go.
 At the end you get the campaign key and the package IDs your funnel pages need.
 
+To build or update the pages, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+in your existing project. If you want a new Page Kit project, use
+[Campaign Setup](https://github.com/NextCommerceCo/skills/tree/main/next-campaigns-setup). A saved Map can travel with either
+choice. Checking prices here does not place a test order.
+
 Use it when a new product or offer needs a campaign to exist on your store
 before the funnel is built, and later when a price, an offer or a setting on
 that campaign has to change. A quick change to a campaign it built, such as a

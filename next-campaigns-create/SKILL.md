@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-create
-version: 1.3.4
+version: 1.3.5
 description: |
   Create, edit, adopt/update, or clone a Campaigns App campaign over the NEXT
   Admin API behind approval gates: packages, shipping, tiers, BOGO,
@@ -104,11 +104,13 @@ Boundary with other campaign skills:
 - Use this skill to make the campaign exist on the store and to change it
   afterwards: the campaign, its packages, shipping methods and offers, plus the
   api_key and package ids that come out of creating them.
-- Use `next-campaigns-setup` after this skill to scaffold the campaign-page-kit
-  project. It consumes the api_key and package ids this skill produces.
-- Use the Campaigns OS skills, starting with `next-campaigns-os`, for
-  CampaignSpec lifecycle work. This skill does not read or write a CampaignSpec
-  and builds no pages.
+- For page work, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+  or the [agent prompt](https://developers.nextcommerce.com/agent-setup/prompt.md).
+  Continue in the existing project with its SDK version and hosting settings.
+  Use `next-campaigns-setup` only when the builder chooses a new Page Kit project.
+- A saved Map can supply the approved plan. A project with an existing
+  Campaigns OS Build Packet resumes with its pinned toolkit and matching packet.
+  This skill builds no pages and does not read or write a CampaignSpec.
 - The API does not cover Allowed Domains, PayPal account linking or Map Builder.
   Phase 6 hands those to the operator as dashboard steps.
 - A change made in the dashboard is not a problem for this skill. `diff` reads
@@ -1169,10 +1171,11 @@ Then hand off:
   packages, not as an order bump.
 - On a campaign with additional currencies: the codes, and that a page switches
   currency by reloading with an upper-case `?currency=<code>`. A visitor in a
-  currency the campaign does not offer is priced in the campaign currency. For `--gift-mode auto`, tell `next-campaigns-setup` to add
-  each gift package as a bundle item with `"noSlot": true`; for `select`, show
-  it as a visible gift choice. This skill does not write that markup, and the
-  Offers API will not auto-add or auto-remove the gift.
+  currency the campaign does not offer is priced in the campaign currency.
+- Give the page builder the gift package ids and mode for every currency.
+  For `--gift-mode auto`, add each gift package to the page's bundle with
+  `"noSlot": true`. For `select`, show a visible gift choice. The builder
+  writes the markup. The Offers API does not add or remove the gift.
 - Shipping method ids, one per shipping key, from the manifest's
   `shipping_methods` entries. When bundles charge different methods, the funnel
   sends the id of the method each bundle should charge. Use the ids from this
@@ -1185,8 +1188,10 @@ Then hand off:
 - Offer codes for the funnel's voucher wiring.
 - Manual dashboard steps the API does not cover: Allowed Domains
   (Development/Production), PayPal account linking, Map Builder.
-- For the funnel itself, `next-campaigns-setup` scaffolds the campaign-page-kit
-  project that takes this api_key and these package ids.
+- Include the approved offer or Map revision when available, the target repo
+  and route, and anything left to check. Follow the page handoff above.
+  Report what `verify` calculated separately from checkout and order evidence.
+  Obtain explicit approval before placing any test order.
 
 Clean up: run `unset NEXT_ADMIN_API_TOKEN` if it was exported during the
 session. Keep `.env`; it holds the per-store tokens for future runs. Keep the
