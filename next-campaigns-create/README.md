@@ -26,15 +26,13 @@ your funnel pages use.
 
 - **Your store's web address**: for example, `mystore` if your store is at
   mystore.29next.store.
-- **An API key for your store**: created in your store admin under
-  Dashboard > Settings > API Access. It needs seven permissions: read the
-  store settings, read and write campaigns, read the catalogue, read gateways,
-  and read and write metadata. You don't need to give it full access. If the
-  key doesn't work, your assistant tells you which permission is missing. A key
-  that is missing a permission has to be created again with all seven; trying
-  the same key again won't help. Changing a campaign that already exists, one
-  this skill built or one it took over, uses the same key and only its campaign
-  permissions, so there is nothing extra to create for that.
+- **An API key for your store** from Dashboard > Settings > API Access.
+  To set up a new campaign, allow the skill to read store settings, the
+  catalogue, gateways, shipping methods and metadata, and to read and write
+  campaigns. Allow it to write metadata only if you want it to create missing
+  definitions. You can review or change an existing campaign with just the
+  relevant campaign permissions. If a permission is missing, create a
+  replacement key with the permissions you need. Full access is unnecessary.
 - **The Campaigns App** installed on your store.
 - **A computer with Python 3.9 or newer and a bash shell.** On Windows, use
   WSL, or ask your assistant to run the Python program directly.

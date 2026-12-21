@@ -153,7 +153,7 @@ hand-craft either one.
 - **git on the PATH** when the working directory is inside a git repository.
   The engine asks git whether the run directory is ignored before it writes.
 - **An Admin API key** created in the store admin under Dashboard > Settings >
-  API Access, with all seven of these permissions:
+  API Access. The full provisioning workflow uses the following permissions.
 
 | Permission | Used for |
 |---|---|
@@ -162,25 +162,20 @@ hand-craft either one.
 | `campaigns:write` | creating the campaign, packages, package images, shipping methods and offers; the in-place edits and their undo; the update path's PATCH, POST, PUT and DELETE; teardown deletes |
 | `catalogue:read` | the product and variant ids the packages point at |
 | `gateways:read` | gateway groups and the payment method codes a campaign may enable |
+| `shipping_methods:read` | reading the store's shipping method codes during `discover` |
 | `metadata:read` | the metadata definition audit in `discover` |
 | `metadata:write` | `metadata --apply` |
 
-If any of the seven is missing, the key has to be re-created with all seven;
-retrying with the same key does not help. The store's shipping methods list
-needs no permission of its own. A 401 or 403 from the engine names the
-permission the failing request needed. Permission reference:
-https://developers.nextcommerce.com/docs/admin-api/permissions
+`discover` uses the read permissions above. It lists the store's shipping
+methods with `GET /api/admin/shipping-methods/`. Reading the methods already
+assigned to a campaign uses `campaigns:read` on
+`GET /api/admin/campaigns/{id}/shipping-methods/`.
 
-Changing a campaign that already exists needs less than that, because every
-request those commands send is on `/api/admin/campaigns/`: `adopt` and `diff`
-need `campaigns:read` alone, and `edit` (its undo and a rollback included) and
-`update` need `campaigns:read` and `campaigns:write`. None of the four touches
-the store settings, the catalogue, the gateway groups or the metadata
-definitions. This does not loosen anything above: `discover` still needs all
-seven, so that is the key an operator creates, and it already covers everything
-`edit`, `adopt`, `diff` and `update` send. Never ask for a second key to take
-over or change a campaign. The per-command breakdown is in
-`references/admin-api-contract.md`.
+For an existing campaign, `adopt` and `diff` need only `campaigns:read`.
+`edit` (including undo and rollback) and `update` also need `campaigns:write`.
+Reuse a key that already has the required permissions. See
+`references/admin-api-contract.md` for the per-command breakdown and
+[Admin API permissions](https://developers.nextcommerce.com/docs/admin-api/permissions).
 
 ## Platform uniqueness rules
 
@@ -431,8 +426,7 @@ rejected.
 
 The token never enters CLI arguments, chat, echoes, scripts or result files. You
 never load, export, print or `curl` with it, and there is no separate validation
-request: `discover` is the validation (Phase 2). The key needs the seven
-permissions listed under Prerequisites.
+request. The reads in `discover` (Phase 2) check the permissions they use.
 
 If the store's variable is already set in the environment (check presence
 only, never the value), go to Phase 2. `NEXT_ADMIN_API_TOKEN` is used for
@@ -467,10 +461,10 @@ bash <skill-dir>/next-campaigns-create.sh discover --store <subdomain>
 ```
 
 Read-only. The first request is `GET /api/admin/store/`, which needs
-`store:read`, so a bad or under-scoped key stops there with a 401/403 message.
-The message names the permission that request needed. The fix is a new key with
-all seven permissions, and retrying does not help. Do not tell the operator to
-grant full access: the seven are enough.
+`store:read`. If a request returns 401 or 403, check that the key belongs to
+this store and has the permission named in the error. If a permission is
+missing, ask the operator to create a replacement key with the permissions
+for the requested work. Never ask for full access.
 
 After the store, `discover` reads the gateway groups, shipping methods,
 catalogue and existing campaigns, probes whether the Offers API is live on this
@@ -530,8 +524,8 @@ state into the plan's blockers.
   existing definition. The operator fixes it by hand in Settings > Metadata,
   then you re-run `discover`. Conflicts block `recommend` until then.
 
-- **Audit failed.** In `metadata_error`, 401 or 403 means the key lacks
-  `metadata:read`: create a key with all seven permissions and re-run `discover`.
+- **Audit failed.** For a 401 or 403 in `metadata_error`, check the key and its
+  `metadata:read` permission before running `discover` again.
   404 or 405 means the metadata endpoint is not on this store. Either way the
   plan carries a blocker; report the status to the operator rather than working
   around it.

@@ -123,18 +123,16 @@ TOKEN_SUFFIX = "_NEXT_ADMIN_API_TOKEN"
 # Every scope the engine's requests need, per the published Admin API spec
 # (2024-04-01). store:read covers GET /store/, the first request discover sends.
 REQUIRED_SCOPES = ("store:read, campaigns:read, campaigns:write, catalogue:read, gateways:read, "
-                   "metadata:read, metadata:write")
+                   "shipping_methods:read, metadata:read, metadata:write")
 METADATA_SCOPES = "metadata:read, metadata:write"
-# Path prefix -> (scope for GET, scope for writes). NO_SCOPE marks an endpoint the
-# spec lists with an empty oauth2 scope list: any valid token may call it.
-NO_SCOPE = ""
+# Path prefix -> (scope for GET, scope for writes).
 _SCOPE_TABLE = (
     ("/api/admin/store/", "store:read", None),
     ("/api/admin/gateway-groups/", "gateways:read", None),
     ("/api/admin/products/", "catalogue:read", "catalogue:write"),
     ("/api/admin/metadata/", "metadata:read", "metadata:write"),
     ("/api/admin/campaigns/", "campaigns:read", "campaigns:write"),
-    ("/api/admin/shipping-methods/", NO_SCOPE, None),
+    ("/api/admin/shipping-methods/", "shipping_methods:read", None),
 )
 
 
@@ -379,7 +377,7 @@ class Client:
         status, body = self.request("GET", path)
         if status in (401, 403):
             raise HttpStatusError(
-                f"GET {path} returned {status}: the token was rejected by {self.origin}."
+                f"GET {path} returned {status} from {self.origin}."
                 + auth_hint(status, "GET", path), status, path)
         if status != 200:
             raise HttpStatusError(f"GET {path} returned {status}: {_short(body)}", status, path)
@@ -407,8 +405,7 @@ class Client:
 
 
 def scope_for(method: str, path_or_url: str):
-    """The scope a request needs: a scope string, NO_SCOPE for an endpoint the spec
-    marks scopeless, or None when the path is not one this engine knows. Absolute
+    """Return the scope a request needs, or None if unknown. Absolute
     URLs (pagination `next` links) and query strings are reduced to the path first."""
     path = urllib.parse.urlsplit(path_or_url).path
     best = None
@@ -425,15 +422,9 @@ def auth_hint(status, method: str, path_or_url: str) -> str:
     if status not in (401, 403):
         return ""
     scope = scope_for(method, path_or_url)
-    if scope is None:
-        need = ""
-    elif scope == NO_SCOPE:
-        need = (f" {method} on this endpoint needs no scope, so the token itself was rejected "
-                "(wrong store, revoked, or mistyped).")
-    else:
-        need = f" {method} on this endpoint needs the {scope} permission."
-    return (f"{need} Create the API key on this store under Dashboard > Settings > API Access with "
-            f"all of: {REQUIRED_SCOPES}. Retrying the same key does not help.")
+    need = f" {method} on this endpoint needs the {scope} permission." if scope else ""
+    return (f"{need} Check this store's API key under Dashboard > Settings > API Access. "
+            f"The full provisioning workflow uses {REQUIRED_SCOPES}.")
 
 
 def _short(body, n: int = 300) -> str:
