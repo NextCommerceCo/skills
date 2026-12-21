@@ -622,7 +622,8 @@ class Recommendation(unittest.TestCase):
         self.assertEqual((row["kind"], row["unit_after"], row["order_total"]), ("single", "0.00", "0.00"))
         hero_row = next(l for l in plan["landed_prices"] if l["tier"] == "Buy 1")
         self.assertEqual(hero_row["unit_after"], "49.95")
-        self.assertTrue(any("noSlot" in h for h in plan["handoff"]))
+        self.assertTrue(any("page builder" in h and "noSlot" in h for h in plan["handoff"]))
+        self.assertNotIn("next-campaigns-setup", "\n".join(plan["handoff"]))
         self.assertTrue(any("Min-spend" in h for h in plan["handoff"]))
 
     def test_gwp_low_ctc_rationale(self):
@@ -3672,10 +3673,11 @@ class ScopeDiagnostics(unittest.TestCase):
     first request (GET /store/ needs store:read), and the error never said which
     scope was missing, so the operator granted everything."""
 
-    def test_required_scopes_include_store_read(self):
+    def test_required_scopes_for_full_provisioning(self):
         scopes = [x.strip() for x in ca.REQUIRED_SCOPES.split(",")]
-        self.assertEqual(scopes[0], "store:read")
-        self.assertEqual(len(scopes), 7)
+        self.assertCountEqual(scopes, ["store:read", "campaigns:read", "campaigns:write",
+                                       "catalogue:read", "gateways:read", "shipping_methods:read",
+                                       "metadata:read", "metadata:write"])
 
     def test_store_403_names_store_read_and_every_scope(self):
         t = FakeTransport({("GET", "/api/admin/store/"): (403, {"detail": "no"})})
@@ -3686,11 +3688,27 @@ class ScopeDiagnostics(unittest.TestCase):
         self.assertIn(ca.REQUIRED_SCOPES, msg)
         self.assertEqual(cm.exception.status, 403)
 
-    def test_scopeless_endpoint_blames_the_token(self):
-        t = FakeTransport({("GET", "/api/admin/shipping-methods/"): (401, {})})
-        with self.assertRaises(ca.HttpStatusError) as cm:
-            make_client(t).get_ok("/api/admin/shipping-methods/")
-        self.assertIn("needs no scope, so the token itself was rejected", str(cm.exception))
+    def test_discover_stops_at_store_shipping_permission_error(self):
+        path = "/api/admin/shipping-methods/"
+        for status in (401, 403):
+            with self.subTest(status=status):
+                t = FakeTransport({
+                    ("GET", "/api/admin/store/"): (200, {}),
+                    ("GET", "/api/admin/gateway-groups/"): (200, []),
+                    ("GET", path): (status, {}),
+                })
+                with self.assertRaises(ca.HttpStatusError) as cm:
+                    ca.discover(make_client(t), "teststore")
+                self.assertEqual(cm.exception.status, status)
+                self.assertIn("needs the shipping_methods:read permission", str(cm.exception))
+                self.assertEqual([(m, p) for m, p, _, _ in t.calls], [
+                    ("GET", "/api/admin/store/"), ("GET", "/api/admin/gateway-groups/"), ("GET", path)])
+
+    def test_campaign_shipping_uses_campaign_permissions(self):
+        path = "/api/admin/campaigns/5/shipping-methods/"
+        self.assertEqual(ca.scope_for("GET", path), "campaigns:read")
+        self.assertEqual(ca.scope_for("POST", path), "campaigns:write")
+        self.assertEqual(ca.scope_for("PATCH", path + "9/"), "campaigns:write")
 
     def test_scope_for_absolute_pagination_url(self):
         self.assertEqual(ca.scope_for("GET", ORIGIN + "/api/admin/products/?cursor=abc"), "catalogue:read")
@@ -3698,7 +3716,8 @@ class ScopeDiagnostics(unittest.TestCase):
         offer_path = "/api/admin/campaigns/{cid}/offers/{oid}/".format(cid=5, oid=9)
         self.assertEqual(ca.scope_for("DELETE", offer_path), "campaigns:write")
         self.assertEqual(ca.scope_for("POST", ca.METADATA_PATH), "metadata:write")
-        self.assertEqual(ca.scope_for("GET", "/api/admin/shipping-methods/"), ca.NO_SCOPE)
+        self.assertEqual(ca.scope_for("GET", ORIGIN + "/api/admin/shipping-methods/?cursor=abc"),
+                         "shipping_methods:read")
 
     def test_unknown_path_makes_no_scope_claim(self):
         self.assertIsNone(ca.scope_for("GET", "/api/admin/orders/"))
@@ -3748,13 +3767,14 @@ class ScopeDiagnostics(unittest.TestCase):
 
     def test_docs_and_catalog_list_every_scope(self):
         skill = (SKILL_DIR / "SKILL.md").read_text()
+        contract = (SKILL_DIR / "references" / "admin-api-contract.md").read_text()
         entry = next(e for e in json.loads((SKILL_DIR.parent / "skills.json").read_text())["skills"]
                      if e["id"] == "next-campaigns-create")
         prereqs = " ".join(entry["prerequisites"])
         for scope in (x.strip() for x in ca.REQUIRED_SCOPES.split(",")):
             self.assertIn(f"| `{scope}` |", skill, scope)
+            self.assertIn(f"| `{scope}` |", contract, scope)
             self.assertIn(scope, prereqs, scope)
-        self.assertNotIn("all six", skill)
 
 
 class UpsellPackagesAndVouchers(unittest.TestCase):

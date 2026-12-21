@@ -372,14 +372,14 @@
     {
       "id": "next-campaigns-create",
       "name": "Campaign Provisioning",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "path": "next-campaigns-create/SKILL.md",
       "domain": "campaigns",
       "description": "Create, clone and update a Campaigns App campaign over the Admin API: packages, shipping, quantity Buy 1/2/3, buy-X-get-Y and gift-with-purchase on create, then edit a field in place on a campaign this skill built, or adopt, diff and update one that already exists, each behind a hash approval gate.",
       "related_skills": [
         {
           "id": "next-campaigns-setup",
-          "relationship": "Downstream campaign-page-kit scaffolding that consumes the campaign api_key and package ids this skill creates"
+          "relationship": "Optional scaffolding when the builder chooses a new Page Kit project"
         }
       ],
       "triggers": [
@@ -409,7 +409,7 @@
       ],
       "prerequisites": [
         "Python 3.9 or newer (standard library only) and a bash shell; on Windows run scripts/campaign_admin.py with Python directly",
-        "A Next Commerce store with the Campaigns App installed and an API key (store:read, campaigns:read, campaigns:write, catalogue:read, gateways:read, metadata:read, metadata:write scopes)",
+        "A Next Commerce store with the Campaigns App installed and an API key for full provisioning (store:read, campaigns:read, campaigns:write, catalogue:read, gateways:read, shipping_methods:read, metadata:read, metadata:write scopes)",
         "Admin API token in a local .env ({SUBDOMAIN}_NEXT_ADMIN_API_TOKEN) or the environment"
       ],
       "safety": {

@@ -27,16 +27,18 @@ Token permissions:
 | `store:read` | `discover` (`GET /store/`, its first request) |
 | `catalogue:read` | `discover` (`GET /products/`, the variant ids packages point at) |
 | `gateways:read` | `discover` (`GET /gateway-groups/`) |
+| `shipping_methods:read` | `discover` (`GET /shipping-methods/`, the store's shipping method codes) |
 | `campaigns:read` | every GET under `/campaigns/`: `discover`, `plan --check-store`, `apply`, `verify`, `teardown`, `edit` (including `--undo` and finishing or rolling back an interrupted edit), `adopt`, `diff`, `update` |
 | `campaigns:write` | every write under `/campaigns/`: `apply`, `edit` (including `--undo` and a rollback), `teardown`, `update` |
 | `metadata:read` | the metadata audit in `discover` |
 | `metadata:write` | `metadata --apply` |
 
-`GET /shipping-methods/` carries no scope in the published spec, so any valid
-token may call it. Source for every scope above: the 2024-04-01 OpenAPI file at
-<https://developers.nextcommerce.com/api/admin/2024-04-01.yaml>. A 401 or 403
-from the engine names the scope the failing request needed (`scope_for()` and
-`auth_hint()` in the engine).
+`GET /campaigns/{id}/shipping-methods/` reads the methods configured for
+one campaign with `campaigns:read`. Changes to those methods use
+`campaigns:write`. The store-wide list uses `shipping_methods:read`.
+See the [2024-04-01 OpenAPI spec](https://developers.nextcommerce.com/api/admin/2024-04-01.yaml).
+On a 401 or 403, the engine names the scope for the failing request
+(`scope_for()` and `auth_hint()`).
 
 Every command that changes a campaign which already exists is narrower than the
 create path, because every request it sends is on `/api/admin/campaigns/`:
@@ -50,13 +52,8 @@ create path, because every request it sends is on `/api/admin/campaigns/`:
 | `update` | those GETs, then PATCH, POST, PUT and DELETE on the same prefix | `campaigns:read`, `campaigns:write` |
 
 Finishing or rolling back an interrupted `edit` sends the same methods on the
-same prefix and needs the same two permissions. None of these reads the store
-settings, the catalogue, the gateway groups or the metadata definitions, so none
-of them needs `store:read`, `catalogue:read`, `gateways:read` or either metadata
-scope. This narrows nothing about the create path: `discover` still needs all
-seven, and that is the key an operator makes. The same key works for `edit`,
-`adopt`, `diff` and `update` with nothing added, so changing a campaign, or
-taking one over, never means a second key.
+same prefix and needs the same two permissions. These commands can reuse the
+provisioning key. They never request the store-wide shipping method list.
 
 The Cart API used by `verify` is a different host, `https://campaigns.apps.29next.com`.
 It takes the campaign `api_key` raw in `Authorization`, with no `Bearer` prefix and
@@ -67,7 +64,7 @@ wants `Bearer <token>`. The Cart API wants the raw campaign key. On the Admin AP
 `Token <key>` and the bare key both return 401, which looks like a bad token rather
 than a bad scheme.
 
-Credential boundary: the Admin token is a full-access store credential. It belongs
+The Admin token is a private store credential. It belongs
 in a gitignored `.env` file and never in funnel pages. The campaign `api_key`
 returned by create is the public Campaign Cart key: it is meant for the funnel
 config and browser code. The engine still keeps it out of its printed output. Rotate any

@@ -7,6 +7,11 @@ campaign should be set up, and shows you every change it will make and the
 prices your customers will pay. Nothing is created or changed until you say go.
 At the end you get the campaign key and the package IDs your funnel pages need.
 
+To build or update the pages, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+in your existing project. If you want a new Page Kit project, use
+[Campaign Setup](https://github.com/NextCommerceCo/skills/tree/main/next-campaigns-setup). A saved Map can travel with either
+choice. Checking prices here does not place a test order.
+
 Use it when a new product or offer needs a campaign to exist on your store
 before the funnel is built, and later when a price, an offer or a setting on
 that campaign has to change. A quick change to a campaign it built, such as a
@@ -21,15 +26,13 @@ your funnel pages use.
 
 - **Your store's web address**: for example, `mystore` if your store is at
   mystore.29next.store.
-- **An API key for your store**: created in your store admin under
-  Dashboard > Settings > API Access. It needs seven permissions: read the
-  store settings, read and write campaigns, read the catalogue, read gateways,
-  and read and write metadata. You don't need to give it full access. If the
-  key doesn't work, your assistant tells you which permission is missing. A key
-  that is missing a permission has to be created again with all seven; trying
-  the same key again won't help. Changing a campaign that already exists, one
-  this skill built or one it took over, uses the same key and only its campaign
-  permissions, so there is nothing extra to create for that.
+- **An API key for your store** from Dashboard > Settings > API Access.
+  To set up a new campaign, allow the skill to read store settings, the
+  catalogue, gateways, shipping methods and metadata, and to read and write
+  campaigns. Allow it to write metadata only if you want it to create missing
+  definitions. You can review or change an existing campaign with just the
+  relevant campaign permissions. If a permission is missing, create a
+  replacement key with the permissions you need. Full access is unnecessary.
 - **The Campaigns App** installed on your store.
 - **A computer with Python 3.9 or newer and a bash shell.** On Windows, use
   WSL, or ask your assistant to run the Python program directly.

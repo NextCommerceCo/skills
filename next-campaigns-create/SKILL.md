@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-create
-version: 1.3.4
+version: 1.3.5
 description: |
   Create, edit, adopt/update, or clone a Campaigns App campaign over the NEXT
   Admin API behind approval gates: packages, shipping, tiers, BOGO,
@@ -104,11 +104,13 @@ Boundary with other campaign skills:
 - Use this skill to make the campaign exist on the store and to change it
   afterwards: the campaign, its packages, shipping methods and offers, plus the
   api_key and package ids that come out of creating them.
-- Use `next-campaigns-setup` after this skill to scaffold the campaign-page-kit
-  project. It consumes the api_key and package ids this skill produces.
-- Use the Campaigns OS skills, starting with `next-campaigns-os`, for
-  CampaignSpec lifecycle work. This skill does not read or write a CampaignSpec
-  and builds no pages.
+- For page work, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+  or the [agent prompt](https://developers.nextcommerce.com/agent-setup/prompt.md).
+  Continue in the existing project with its SDK version and hosting settings.
+  Use `next-campaigns-setup` only when the builder chooses a new Page Kit project.
+- A saved Map can supply the approved plan. A project with an existing
+  Campaigns OS Build Packet resumes with its pinned toolkit and matching packet.
+  This skill builds no pages and does not read or write a CampaignSpec.
 - The API does not cover Allowed Domains, PayPal account linking or Map Builder.
   Phase 6 hands those to the operator as dashboard steps.
 - A change made in the dashboard is not a problem for this skill. `diff` reads
@@ -151,7 +153,7 @@ hand-craft either one.
 - **git on the PATH** when the working directory is inside a git repository.
   The engine asks git whether the run directory is ignored before it writes.
 - **An Admin API key** created in the store admin under Dashboard > Settings >
-  API Access, with all seven of these permissions:
+  API Access. The full provisioning workflow uses the following permissions.
 
 | Permission | Used for |
 |---|---|
@@ -160,25 +162,20 @@ hand-craft either one.
 | `campaigns:write` | creating the campaign, packages, package images, shipping methods and offers; the in-place edits and their undo; the update path's PATCH, POST, PUT and DELETE; teardown deletes |
 | `catalogue:read` | the product and variant ids the packages point at |
 | `gateways:read` | gateway groups and the payment method codes a campaign may enable |
+| `shipping_methods:read` | reading the store's shipping method codes during `discover` |
 | `metadata:read` | the metadata definition audit in `discover` |
 | `metadata:write` | `metadata --apply` |
 
-If any of the seven is missing, the key has to be re-created with all seven;
-retrying with the same key does not help. The store's shipping methods list
-needs no permission of its own. A 401 or 403 from the engine names the
-permission the failing request needed. Permission reference:
-https://developers.nextcommerce.com/docs/admin-api/permissions
+`discover` uses the read permissions above. It lists the store's shipping
+methods with `GET /api/admin/shipping-methods/`. Reading the methods already
+assigned to a campaign uses `campaigns:read` on
+`GET /api/admin/campaigns/{id}/shipping-methods/`.
 
-Changing a campaign that already exists needs less than that, because every
-request those commands send is on `/api/admin/campaigns/`: `adopt` and `diff`
-need `campaigns:read` alone, and `edit` (its undo and a rollback included) and
-`update` need `campaigns:read` and `campaigns:write`. None of the four touches
-the store settings, the catalogue, the gateway groups or the metadata
-definitions. This does not loosen anything above: `discover` still needs all
-seven, so that is the key an operator creates, and it already covers everything
-`edit`, `adopt`, `diff` and `update` send. Never ask for a second key to take
-over or change a campaign. The per-command breakdown is in
-`references/admin-api-contract.md`.
+For an existing campaign, `adopt` and `diff` need only `campaigns:read`.
+`edit` (including undo and rollback) and `update` also need `campaigns:write`.
+Reuse a key that already has the required permissions. See
+`references/admin-api-contract.md` for the per-command breakdown and
+[Admin API permissions](https://developers.nextcommerce.com/docs/admin-api/permissions).
 
 ## Platform uniqueness rules
 
@@ -429,8 +426,7 @@ rejected.
 
 The token never enters CLI arguments, chat, echoes, scripts or result files. You
 never load, export, print or `curl` with it, and there is no separate validation
-request: `discover` is the validation (Phase 2). The key needs the seven
-permissions listed under Prerequisites.
+request. The reads in `discover` (Phase 2) check the permissions they use.
 
 If the store's variable is already set in the environment (check presence
 only, never the value), go to Phase 2. `NEXT_ADMIN_API_TOKEN` is used for
@@ -465,10 +461,10 @@ bash <skill-dir>/next-campaigns-create.sh discover --store <subdomain>
 ```
 
 Read-only. The first request is `GET /api/admin/store/`, which needs
-`store:read`, so a bad or under-scoped key stops there with a 401/403 message.
-The message names the permission that request needed. The fix is a new key with
-all seven permissions, and retrying does not help. Do not tell the operator to
-grant full access: the seven are enough.
+`store:read`. If a request returns 401 or 403, check that the key belongs to
+this store and has the permission named in the error. If a permission is
+missing, ask the operator to create a replacement key with the permissions
+for the requested work. Never ask for full access.
 
 After the store, `discover` reads the gateway groups, shipping methods,
 catalogue and existing campaigns, probes whether the Offers API is live on this
@@ -528,8 +524,8 @@ state into the plan's blockers.
   existing definition. The operator fixes it by hand in Settings > Metadata,
   then you re-run `discover`. Conflicts block `recommend` until then.
 
-- **Audit failed.** In `metadata_error`, 401 or 403 means the key lacks
-  `metadata:read`: create a key with all seven permissions and re-run `discover`.
+- **Audit failed.** For a 401 or 403 in `metadata_error`, check the key and its
+  `metadata:read` permission before running `discover` again.
   404 or 405 means the metadata endpoint is not on this store. Either way the
   plan carries a blocker; report the status to the operator rather than working
   around it.
@@ -1169,10 +1165,11 @@ Then hand off:
   packages, not as an order bump.
 - On a campaign with additional currencies: the codes, and that a page switches
   currency by reloading with an upper-case `?currency=<code>`. A visitor in a
-  currency the campaign does not offer is priced in the campaign currency. For `--gift-mode auto`, tell `next-campaigns-setup` to add
-  each gift package as a bundle item with `"noSlot": true`; for `select`, show
-  it as a visible gift choice. This skill does not write that markup, and the
-  Offers API will not auto-add or auto-remove the gift.
+  currency the campaign does not offer is priced in the campaign currency.
+- Give the page builder the gift package ids and mode for every currency.
+  For `--gift-mode auto`, add each gift package to the page's bundle with
+  `"noSlot": true`. For `select`, show a visible gift choice. The builder
+  writes the markup. The Offers API does not add or remove the gift.
 - Shipping method ids, one per shipping key, from the manifest's
   `shipping_methods` entries. When bundles charge different methods, the funnel
   sends the id of the method each bundle should charge. Use the ids from this
@@ -1185,8 +1182,10 @@ Then hand off:
 - Offer codes for the funnel's voucher wiring.
 - Manual dashboard steps the API does not cover: Allowed Domains
   (Development/Production), PayPal account linking, Map Builder.
-- For the funnel itself, `next-campaigns-setup` scaffolds the campaign-page-kit
-  project that takes this api_key and these package ids.
+- Include the approved offer or Map revision when available, the target repo
+  and route, and anything left to check. Follow the page handoff above.
+  Report what `verify` calculated separately from checkout and order evidence.
+  Obtain explicit approval before placing any test order.
 
 Clean up: run `unset NEXT_ADMIN_API_TOKEN` if it was exported during the
 session. Keep `.env`; it holds the per-store tokens for future runs. Keep the
