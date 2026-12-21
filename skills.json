@@ -309,14 +309,14 @@
     {
       "id": "next-campaigns-setup",
       "name": "Campaign Setup and Continuation",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "path": "next-campaigns-setup/SKILL.md",
       "domain": "campaigns",
       "description": "Start or continue a campaign from a URL, design, repo or Map, scaffolding a new campaign-page-kit project when that is the chosen path.",
       "canonical_context": {
         "role": "Public campaign intake routing and standalone Page Kit scaffold/configuration; a project with a Campaigns OS Build Packet follows that package's bundled next-campaigns-os-setup skill",
         "campaigns_os_source": "https://github.com/NextCommerceCo/campaigns-os",
-        "orchestration_note": "The public agent setup procedure owns intake; Campaigns OS runtime flows use the public package handoff",
+        "orchestration_note": "The public Developer Docs agent setup procedure owns intake, SDK wiring, and order read-back verification; existing Campaigns OS Build Packet projects use their pinned package handoff",
         "agent_setup": "https://developers.nextcommerce.com/agent-setup/prompt.md"
       },
       "related_skills": [

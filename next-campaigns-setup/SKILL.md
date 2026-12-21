@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-setup
-version: 2.0.2
+version: 2.0.3
 description: |
   Start or continue a campaign from a URL, design, existing repo or saved Map,
   following the public agent setup procedure for intake. When a new
@@ -37,10 +37,11 @@ This skill works with any AI coding tool that can load a markdown file as contex
 
 ---
 
-Start with the public [agent setup procedure](https://developers.nextcommerce.com/agent-setup/prompt.md). It owns intake and continuation across tools: reading a source URL or design, inspecting an existing or cloned repo, and leaving a handoff another session can resume. This skill owns one branch of it, the new Page Kit project.
+Start with the public [agent setup procedure](https://developers.nextcommerce.com/agent-setup/prompt.md). It owns intake, Campaign Cart SDK wiring, order read-back verification, and continuation across tools: reading a source URL or design, inspecting an existing or cloned repo, and leaving a handoff another session can resume. This skill owns one optional branch of it, scaffolding and configuring a new Page Kit project.
 
 Boundary with other campaign skills:
 - A new Page Kit project: continue to Phase 1. A campaign key is optional at this point; bind one later with `npm run config`.
+- Wiring pages to the SDK, previewing, and verifying an authorized test order: follow the [campaign agent guide](https://developers.nextcommerce.com/docs/agent-setup). A saved Map alone does not require installing Campaigns OS.
 - Campaigns App provisioning (campaign, packages, offers, `api_key`): use `next-campaigns-create` once the store and authorized Admin API access exist.
 - A task that already has a Campaigns OS Build Packet (`campaign-runtime.build.json`): follow the bundled `next-campaigns-os-setup` skill from the project's pinned `@nextcommerce/campaigns-os`; `next-campaigns-build` wires pages and `next-campaigns-os` owns the lifecycle. Do not run this skill's scaffold over that project.
 
@@ -99,7 +100,7 @@ npm init -y
 npm install next-campaign-page-kit
 ```
 
-**Then run campaign-init** (whether or not the project was just bootstrapped):
+**Then run campaign-init** (whether or not the project was just bootstrapped). Set `AI_CONTEXT` to match the coding agent in use (`claude`, `codex`, `cursor`, or `copilot`), or leave it unset (`none`) to skip writing an agent context file. Always pass `--keep-ai-context` so an existing file is preserved:
 
 ```bash
 cd <CPK_ROOT>/[brand-name]
@@ -107,8 +108,8 @@ npx campaign-init --non-interactive --json \
   --template [template-slug] \
   --slug [campaign-slug] \
   --name "[Campaign Display Name]" \
-  --ai-context claude \
-  $([ -f CLAUDE.md ] && echo "--keep-ai-context")
+  --ai-context "${AI_CONTEXT:-none}" \
+  --keep-ai-context
 ```
 
 Add `--api-key "[api-key]"` when the campaign's Campaign Cart key is known (the browser-visible key, never an Admin API token). Without it the scaffold runs against the starter templates' demo campaign: the preview shows the demo store's prices and checkout, so use it for layout review only and record in the project's README or handoff note that it is demo-bound, not evidence about the merchant's campaign.
@@ -127,7 +128,7 @@ Capture the JSON output. On success (`exit 0`) it contains the campaign slug, te
 | `6` | Invalid input | Stop — report the validation message |
 | `7` / `8` | Partial write / rollback failed | Stop — report the error; do not attempt Phase 2 |
 
-Do not fall back to manual `degit` + `campaigns.json` patching + `curl CLAUDE.md`. If `campaign-init` fails, surface the error and stop.
+Do not fall back to manual `degit` + `campaigns.json` patching + fetching agent context files by hand. If `campaign-init` fails, surface the error and stop.
 
 ### Existing Campaigns OS Build Packet
 
@@ -234,7 +235,7 @@ Summarise everything done:
 Phase 1 — Scaffold
   ✓ Brand folder: created / already existed
   ✓ campaign-init: [N] files extracted, campaigns.json seeded (sdk_version: [version])
-  ✓ CLAUDE.md: written / already present (--keep-ai-context)
+  ✓ AI context: written ([tool]) / preserved (--keep-ai-context) / skipped (none)
 
 Phase 2 — Configure
   provenance
@@ -260,7 +261,7 @@ Next steps:
 1. npm run dev  → pick [campaign-slug] and verify the page loads + SDK initialises
 2. Check the Campaigns app → confirm the API key is valid for this store (key-bound scaffold only)
 3. npm run config  → bind the campaign key if the scaffold is demo-bound, or adjust settings later
-4. QA checklist: check the SDK QA checklist in docs/
+4. Continue in https://developers.nextcommerce.com/docs/agent-setup → match the campaign to the approved offer, wire pages, and reconcile an authorized test order via GET https://campaigns.apps.29next.com/api/v1/orders/<ref_id>/
 ```
 
 Preview routes come from the selected template: read the pages under `src/[campaign-slug]/` rather than assuming a fixed set.

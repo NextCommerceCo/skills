@@ -11,12 +11,12 @@ in the configuration: store name and web address, optional phone and
 policy/support links, any analytics you want (Google Tag Manager, Facebook
 Pixel), and the Campaign Cart API key when you have one.
 
-**Where this skill stops:** it covers intake and first configuration only.
-Building the actual pages from a design, and everything later in a campaign's
-life, belongs to the separate
-[campaigns-os](https://github.com/NextCommerceCo/campaigns-os) package and its
-own skills. A project that already has a Campaigns OS Build Packet uses that
-package's own setup skill instead of this one.
+**Where this skill stops:** it covers intake and first Page Kit configuration
+only. Wiring pages to the Campaign Cart SDK, previewing locally, and verifying
+an authorized test order follow the public
+[campaign agent guide](https://developers.nextcommerce.com/docs/agent-setup) in
+Developer Docs. A project that already has a Campaigns OS Build Packet uses that
+package's pinned setup skill instead of this one.
 
 ## What You Need
 
