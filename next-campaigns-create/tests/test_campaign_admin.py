@@ -6456,6 +6456,27 @@ class PurchaseTerms(_UpdatableRun):
             self.assertEqual(ca.validate_plan(plan, for_create=False), [])
             plan["packages"].pop()
 
+    def test_one_pass_reports_schedule_and_duplicate_errors(self):
+        for bad in ("fortnight", ["month"]):
+            errs = ca.validate_plan(self.with_subs(self.sub("x", bad), self.sub("m1"), self.sub("m2")))
+            self.assertEqual(len(errs), 2, errs)
+            self.assertIn("must be one of", errs[0])
+            self.assertIn("packages m1 and m2", errs[1])
+
+    def test_a_live_schedule_without_a_count_is_every_one(self):
+        self.assertEqual(ca.live_terms({"interval": "month", "interval_count": None}), ("month", 1))
+        self.assertIsNone(ca.live_terms({"interval": "", "interval_count": None}))
+
+    def test_the_fake_store_refuses_duplicates_and_half_a_schedule(self):
+        client = make_client(DynamicTransport(self.disc, self.state))
+        path = f"/api/admin/campaigns/{self.cid}/packages/"
+        body = ca.package_body(self.sub("m1"))
+        self.assertEqual(client.request("POST", path, body)[0], 201)
+        self.assertEqual(client.request("POST", path, body)[0], 400)
+        one = f"{path}{self.ids('packages')['pkg-801']}/"
+        self.assertEqual(client.request("PATCH", one, {"interval_count": 2})[0], 400)
+        self.assertEqual(client.request("PATCH", one, {"interval": "week"})[0], 400)
+
     def test_default_schedule_is_every_month(self):
         bare = self.sub("bare")
         del bare["interval"], bare["interval_count"]
@@ -6511,7 +6532,15 @@ class PurchaseTerms(_UpdatableRun):
             self.assertEqual("variant would show twice" in self.out(), warned, name)
         self.assertIsNotNone(ca.doubled_variant_warning(
             {"key": "k", "name": "Serum - Citrus", "variant_title": "Serum - Citrus"}))
+        self.assertIsNotNone(ca.doubled_variant_warning(
+            {"key": "k", "name": "Citrus", "variant_title": "Serum - Citrus"}))
         self.assertIsNone(ca.doubled_variant_warning({"key": "k", "name": "Serum", "variant_title": "Serum"}))
+
+    def test_a_short_variant_is_matched_as_a_word(self):
+        self.assertFalse(ca._names_variant("Summer Tee", "M"))
+        self.assertTrue(ca._names_variant("Summer Tee (M)", "M"))
+        self.assertFalse(ca._names_variant("None Such", None))
+        self.assertFalse(ca._names_variant("Summer Tee", ""))
 
     def test_a_rename_warns_that_the_variant_is_not_appended_again(self):
         cand = self.cand()
@@ -8141,6 +8170,20 @@ class ResumeAfterARenameThatLanded(_ResumableRun):
         self.assertNotIn("active_update", self.manifest())
         self.assertEqual(self.plan_now()["packages"][0]["name"], "Renamed hero")
         self.assertEqual(self.plan_now()["offers"][0]["benefit"]["value"], "60.00")
+
+    def test_a_rename_that_keeps_the_variant_resumes_and_settles(self):
+        for name in ("Renamed hero - v801", "Photo Bracelet - v801 XL", "Photo Bracelet - v801"):
+            for lose, finish in (((), "--resume"), ((1,), "--resume"), ((), "--settle"), ((1,), "--settle")):
+                with self.subTest(name=name, lose=lose, finish=finish):
+                    self.tearDown()
+                    self.setUp()
+                    cand = self.cand()
+                    cand["packages"][0]["name"] = name
+                    cand["offers"][0]["benefit"]["value"] = "60.00"
+                    self.assertEqual(self.diff(cand), 0, self.out())
+                    self.interrupt(**({"lose": list(lose)} if lose else {"stop_after": 1}))
+                    self.assertEqual(self.update(finish), 0, self.out())
+                    self.assertEqual(self.plan_now()["packages"][0]["name"], name)
 
     def test_settle_carries_the_rename_that_landed_into_the_plan(self):
         self.rename_then_a_later_op()

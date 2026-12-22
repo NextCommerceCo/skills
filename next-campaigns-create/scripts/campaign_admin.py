@@ -2202,7 +2202,7 @@ def validate_plan(plan: dict, for_create: bool = True) -> list:
             partial = [c for c, kind in currency_coverage(plan).items() if kind == "partial"]
             errs += [f"additional currency {c} has a fixed price on some packages and shipping methods and "
                      "not on others; give every one a price in it (prices.<code>), or none" for c in partial]
-        return errs + ((_terms_errors(plan) or _uniqueness_errors(plan)) if for_create else [])
+        return errs + (_terms_errors(plan) + _uniqueness_errors(plan) if for_create else [])
     except (TypeError, AttributeError, KeyError, ValueError, InvalidOperation) as e:
         return [f"plan is malformed ({type(e).__name__}: {e}); regenerate it with recommend "
                 "or correct the field by hand"]
@@ -2221,8 +2221,12 @@ def plan_terms(p: dict):
 
 def live_terms(x: dict):
     """`plan_terms` for a package the store returned, raw or normalised: a one-time
-    package reads back with `interval` "" (null once normalised)."""
-    return (x["interval"], x.get("interval_count")) if x.get("interval") else None
+    package reads back with `interval` "" (null once normalised). A missing count is 1,
+    as in the plan `adopt` writes."""
+    if not x.get("interval"):
+        return None
+    count = x.get("interval_count")
+    return x["interval"], 1 if count is None else count
 
 
 def terms_label(terms) -> str:
@@ -2261,14 +2265,15 @@ def _uniqueness_errors(plan: dict) -> list:
     for p in plan.get("packages", []):
         terms = plan_terms(p)
         for vid in p.get("product_variant_ids") or []:
-            if (vid, terms) in by_terms:
-                errs.append(f"packages {by_terms[(vid, terms)]} and {p.get('key')} both use variant {vid} "
+            slot = (vid, repr(terms))  # a malformed schedule may not be hashable
+            if slot in by_terms:
+                errs.append(f"packages {by_terms[slot]} and {p.get('key')} both use variant {vid} "
                             f"with the same purchase terms ({terms_label(terms)}); the Campaigns API allows one "
                             "package per variant and purchase terms (one-time, or each interval and "
                             "interval_count). Reuse the one package and set the price difference with an offer "
                             "or voucher. A package is a subscription only when it sets price_recurring")
             else:
-                by_terms[(vid, terms)] = p.get("key")
+                by_terms[slot] = p.get("key")
     for sm in plan.get("shipping_methods", []):
         code = sm.get("shipping_method")
         if code in by_code:
@@ -2493,20 +2498,35 @@ def campaign_body(plan: dict) -> dict:
     return body
 
 
+def _variant_tails(title) -> list:
+    """What create may append for a variant title. A store can title a variant
+    "{product} - {variant}", and create then appends only the part after the product."""
+    if not isinstance(title, str) or not title.strip():
+        return []
+    parts = title.strip().split(" - ")
+    return [" - ".join(parts[i:]) for i in range(len(parts))]
+
+
+def _names_variant(name: str, title) -> bool:
+    """Whether `name` holds the variant as whole words, so "M" is not found in "Summer"."""
+    return any(re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", name, re.I) for t in _variant_tails(title))
+
+
 def doubled_variant_warning(p: dict, variant_title=None):
     """A warning when a package to be created already ends its name with the variant.
     Package create appends " - {variant}" to the name it is sent, so "Serum - Citrus"
     is stored as "Serum - Citrus - Citrus". A warning and not a refusal, because the
     store appends nothing for a product without variants and the plan cannot tell."""
     title, name = p.get("variant_title") or variant_title, p.get("name")
-    if not isinstance(title, str) or not isinstance(name, str):
+    if not isinstance(name, str):
         return None
-    # A store can title a variant "{product} - {variant}"; create appends the last part.
-    parts = title.split(" - ")
-    for tail in (" - ".join(parts[i:]) for i in range(len(parts))):
-        if tail.strip() and re.search(r"[\s\-\u2013\u2014:/|,(]" + re.escape(tail.strip()) + r"\)?\s*$", name, re.I):
-            return (f"package {p.get('key')}: the name {name!r} already ends with the variant {tail!r}, and the "
-                    f"store appends \" - {tail}\" when it creates a package, so the variant would show twice. "
+    for i, tail in enumerate(_variant_tails(title)):
+        # A name that is the whole title is a product without variants; one that is
+        # only the variant part of a longer title is doubled like any other.
+        before = r"[\s\-\u2013\u2014:/|,(]" if i == 0 else r"(?:^|[\s\-\u2013\u2014:/|,(])"
+        if re.search(before + re.escape(tail) + r"\)?\s*$", name, re.I):
+            return (f"package {p.get('key')}: the name {name!r} already ends with the variant ({title!r}), and "
+                    "the store appends the variant when it creates a package, so the variant would show twice. "
                     "Leave the variant out of `name`.")
     return None
 
@@ -4421,13 +4441,17 @@ def _bare_package_name(live_name, variant_name, plan_p=None, man_name=None):
     return live_name
 
 
-def normalize_snapshot(snap: dict, currency: str, man=None, plan=None) -> dict:
+def normalize_snapshot(snap: dict, currency: str, man=None, plan=None, renamed=None) -> dict:
     """A live campaign in plan space: the only input to the baseline hash and to the
     diff. Everything that cannot be desired state is dropped (api_key, timestamps,
     purchase and inventory availability, product name and sku, the `description`
     fields), `""` and `null` collapse where they mean the same absence, prices and
     thresholds become plan-shaped, and code and id lists are sorted so the hash does
     not move with the order the store happens to list things in.
+
+    `renamed` is {package id: name} for the renames an interrupted update sent. The
+    store keeps such a name as sent, so a live name equal to it is already in plan
+    space and nothing is stripped, even when it ends with the variant.
 
     `image` is a receipt, not desired state: it is the server-built thumbnail, so it
     is hashed into the baseline (a dashboard image change between diff and update is
@@ -4468,8 +4492,9 @@ def normalize_snapshot(snap: dict, currency: str, man=None, plan=None) -> dict:
                           if isinstance(p, dict) and p.get("currency") == currency), None)
         out["packages"].append(dict({
             "id": x.get("id"), "product_id": x.get("product_id"), "product_variant_id": vid,
-            "name": _bare_package_name(x.get("name"), x.get("product_variant_name"), plan_p,
-                                       (e or {}).get("name")),
+            "name": (x.get("name") if x.get("name") is not None and x.get("name") == (renamed or {}).get(x.get("id"))
+                     else _bare_package_name(x.get("name"), x.get("product_variant_name"), plan_p,
+                                             (e or {}).get("name"))),
             "price": _money_or_none(_price_in(x, currency)),
             "price_recurring": _money_or_none(recurring),
             "interval": x.get("interval") or None,
@@ -5300,7 +5325,8 @@ def diff_change_set(base: dict, cand: dict, man, snap: dict, *, delete_changed=(
         if changed:
             pkg_patches.append((key, changed, merged_n))
         if ("name" in changed and raw_by_id[lp["id"]].get("name") != ln["name"]
-                and str(raw_by_id[lp["id"]].get("product_variant_name")).lower() not in merged_n["name"].lower()):
+                and not _names_variant(merged_n["name"], raw_by_id[lp["id"]].get("product_variant_name")
+                                       or p.get("variant_title"))):
             warnings.append(
                 f"package {key}: the store saves a renamed package exactly as sent and does not append the "
                 f"variant again, so {raw_by_id[lp['id']].get('name')!r} becomes {merged_n['name']!r}. Put the "
@@ -6721,7 +6747,11 @@ def update(client: Client, man: Manifest, plan: dict, plan_sha: str, cs: dict, c
 
     currency = base["campaign"]["currency"]
     snap = snapshot_live(client, cid)
-    norm = normalize_snapshot(snap, currency, man, base)
+    renamed = {o["id"]: o["body"]["name"] for o in cs.get("ops") or []
+               if o["section"] == "packages" and o["method"] == "PATCH" and o.get("id") is not None
+               and "name" in (o.get("body") or {})
+               and (journal.get(o["n"]) or {}).get("status") in ("in_flight", "done")}
+    norm = normalize_snapshot(snap, currency, man, base, renamed)
     problems = check_identity(man, base, snap, ops=cs.get("ops"))
     if problems:
         raise CampaignAdminError("ownership check failed; refusing to update:\n  - "
@@ -6733,7 +6763,7 @@ def update(client: Client, man: Manifest, plan: dict, plan_sha: str, cs: dict, c
         _resolve_in_flight(client, man, plan, cs, snap, norm, currency, cid, journal)
         # The claims above are local, so the snapshot in hand is still current; it is
         # re-normalised because a claimed entry changes how a package name reads.
-        _resume_check(man, cs, normalize_snapshot(snap, currency, man, base), journal)
+        _resume_check(man, cs, normalize_snapshot(snap, currency, man, base, renamed), journal)
     else:
         got = baseline_sha256(norm)
         if got != cs.get("baseline_sha256"):

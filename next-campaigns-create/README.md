@@ -69,8 +69,9 @@ a time, with add-ons at checkout and upsells after the order. The anchor price
 is the full price the discounts are taken from, and it isn't always the price
 in your catalogue.
 
-A campaign uses each product variant in one package and each of your store's
-shipping methods once. If you want the same product or the same shipping
+A campaign sells each product variant in one package per way of buying it: one
+for a one-time purchase, and one for each subscription schedule. It uses each of
+your store's shipping methods once. If you want the same product or the same shipping
 method at a different price, that difference comes from a discount, not from a
 second copy. For example, offering your main product again after the order at
 a lower price is done with a discount code on the package you already have.
