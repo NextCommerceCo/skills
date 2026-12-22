@@ -211,7 +211,7 @@
     }
   ],
   "rationale": [
-    "Low CTC: one package per variant at the anchor price; Buy 1/2/3 automatic tier offers (offer doctrine: Cost-to-consumer). Tiers are offers, never quantity packages (offer doctrine: Naming and scoping).",
+    "Low CTC: one one-time package per variant at the anchor price; Buy 1/2/3 automatic tier offers (offer doctrine: Cost-to-consumer). Tiers are offers, never quantity packages (offer doctrine: Naming and scoping).",
     "Exit-pop voucher for an additional 10% applies on top of the tier price (offer doctrine: Rounding and stacking).",
     "hero-23 carries an image override: the catalogue photo for that variant is the packshot, not the on-model hero the funnel uses. The other three keep the catalogue image package create attaches for them."
   ],

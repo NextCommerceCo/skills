@@ -14,7 +14,7 @@ offer structure follows the $30.
 
 Low CTC means the plan sells more units of the same product. Buying two or three
 of a cheap item is normal behaviour, so the checkout offers Buy 1, Buy 2 and Buy 3
-with escalating discounts. The plan creates one package per variant and adds one
+with escalating discounts. The plan creates one one-time package per variant and adds one
 automatic tier offer per quantity.
 
 High CTC means single-unit packages and no quantity tiers. A customer who has just
@@ -208,8 +208,8 @@ Upsells run after the first order is placed.
   checkout if a shopper enters it there, stacking on the tier price. The exit
   voucher already has the same exposure on the hero packages. The funnel must
   never show the upsell code on the checkout page. The upsell price comes from
-  the voucher percentage off that package's price: there is one package per
-  variant, so a second package at a lower price is not an option.
+  the voucher percentage off that package's price: there is one one-time package
+  per variant, so a second one at a lower price is not an option.
 
 ## Offer types and where they work
 
@@ -250,25 +250,27 @@ Package names:
 - A single-variant package is named with the bare product name, for example
   `Travel Mug`.
 - A variant package is `{Product Name} - {Variant}`, for example
-  `Travel Mug - Blue`. The API appends the variant title itself for variant
-  packages, so the plan sends the bare product name and records the variant title
-  separately.
+  `Travel Mug - Blue`. The API appends the variant title itself when it creates a
+  variant package, so the plan sends the bare product name and records the variant
+  title separately. Packages for one variant on different purchase terms need names
+  a person can tell apart, for example `Travel Mug` and `Travel Mug Monthly`.
 - The old `2x Product` convention for quantity packages is deprecated. Tier pricing
   is done with offers, never with a separate package per quantity.
 
 Package reuse:
 
-- One package per variant, and one campaign shipping method per store code.
-  The skill refuses a second package for the same variant and a second shipping
-  method on the same code; how the platform enforces it is in
+- One package per variant and purchase terms, and one campaign shipping method per
+  store code. A variant may have a one-time package and one per subscription
+  schedule. The skill refuses a second package for the same variant on the same
+  terms and a second shipping method on the same code; how the platform enforces it is in
   [the Admin API contract](admin-api-contract.md#field-notes-and-live-gotchas). A
   different price for the same product or shipping method is an offer or
   voucher.
-- An upsell of an already packaged variant reuses that package, and its voucher
+- An upsell of a variant that already has a one-time package reuses it, and its voucher
   percentage sets the upsell price.
 - A bump must be a variant no other package uses. A bump line on a hero package
-  would count toward the hero quantity tiers, and a second package for the hero
-  variant is not allowed.
+  would count toward the hero quantity tiers, and a second one-time package for the
+  hero variant is not allowed.
 
 Offer names:
 
