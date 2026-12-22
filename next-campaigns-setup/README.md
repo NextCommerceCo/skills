@@ -19,7 +19,7 @@ Use a coding assistant with Node.js and npm available. See the
 | For a new campaign | Example |
 |---|---|
 | Campaign name | Grounding Mat |
-| Public address path | grounding-mat |
+| Campaign slug | grounding-mat |
 | Starter template | Apollo for a one-page checkout, or Apollo MV for product variants |
 
 If you don't know which template fits, describe your offer and the options
@@ -27,7 +27,7 @@ shoppers need to choose. Your assistant can recommend one.
 
 ## How to ask
 
-> Set up Grounding Mat in this empty folder. Use grounding-mat as the path
+> Set up Grounding Mat in this empty folder. Use grounding-mat as the slug
 > and Apollo for checkout. I only want to review the layout for now.
 
 > Continue the campaign in this project. Use my saved Map and keep the
@@ -43,8 +43,12 @@ it leaves the check pending. Test orders require separate approval.
 
 ## What happens next
 
-The assistant reports which files it created, which settings are pending
-and whether the campaign still uses demo data. Follow the
+The assistant checks where the first page was built. For example, a campaign
+with the slug `grounding-mat` might open at `/grounding-mat/presell/`.
+If it can’t verify the path, it tells you what’s missing.
+
+The handoff lists the files created, pending settings and whether the campaign
+still uses demo data. Follow the
 [campaign guide](https://developers.nextcommerce.com/docs/agent-setup)
 for a local preview, connecting the cart and checking an authorized test order.
 For custom analytics, the handoff records what your developer needs to

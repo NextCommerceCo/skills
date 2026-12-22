@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-setup
-version: 2.0.3
+version: 2.0.4
 description: |
   Start or continue a NEXT campaign from a design, URL, existing repo or saved Map.
   Follow Developer Docs for intake and continuation. For a new Page Kit campaign,
@@ -46,7 +46,7 @@ Use the **current empty project directory** by default. No brand folder or `CPK_
 
 Reuse the supplied campaign name, public route slug and starter family. Ask for any missing decisions together.
 
-- Use `campaign.slug` from a supplied CampaignSpec when present. The slug becomes `src/<campaign-slug>/` and the public route. Start with a lowercase letter or digit and use only lowercase letters, digits and hyphens. Keep `spec_identity.map_id` separate for the handoff.
+- Use `campaign.slug` from a supplied CampaignSpec when present. The slug identifies `src/<campaign-slug>/`. The first page can have a different path. Start the slug with a lowercase letter or digit and use only lowercase letters, digits and hyphens. Keep `spec_identity.map_id` separate for the handoff.
 - Keep the chosen template. Otherwise check the [starter catalog](https://github.com/NextCommerceCo/campaign-cart-starter-templates/blob/main/templates.json) and recommend a family for the offer and pages. For example, `apollo` has a single-step checkout and `apollo-mv-single-step` handles variants. Use `landing` only for a standalone landing or presell page.
 
 ### Protect existing files
@@ -93,7 +93,7 @@ If initialization fails, stop before configuration. Preserve the error without e
 
 Check `campaign.sdk_version`, `writes.files_extracted`, `writes.ai_context` and `warnings`. Verify the new folder and registry entry. Report a missing SDK version or failed context write.
 
-**For layout only, go straight to the handoff.** Skip store, policy and tracking questions. Without a merchant key the starter uses demo pricing and checkout. Record that the campaign is demo-bound. Never place orders against the demo store or use its results to verify a merchant offer.
+**For layout only, skip Phase 2 and [check the preview path](#check-the-preview-path).** Skip store, policy and tracking questions. Without a merchant key the starter uses demo pricing and checkout. Record that the campaign is demo-bound. Never place orders against the demo store or use its results to verify a merchant offer.
 
 ## Phase 2 — Configure the new campaign if requested
 
@@ -102,7 +102,7 @@ Connection and store details are independent. Complete only the requested steps.
 ### Connect the campaign
 
 1. With approval, set `window.nextConfig.apiKey` in `src/<campaign-slug>/assets/config.js` to the public Campaign API key. Preserve other settings, including analytics keys. Use `npm run config` only in an interactive terminal. Otherwise it can exit successfully and leave the demo key in place.
-2. Rebuild with `npm run build`. Check the selected slug's output under `_site/` for the updated configuration without printing the key.
+2. [Build and check the preview path](#check-the-preview-path). Check the selected slug's output under `_site/` for the updated configuration without printing the key.
 3. Get separate approval for store access before loading the connected preview. Keep external tracking isolated. Confirm the preview loads the updated configuration and use that key to [retrieve the campaign](https://developers.nextcommerce.com/docs/campaigns/api/campaigns/campaignRetrieve). Match `name` and `currency` to the intended campaign and compare `id` with the approved campaign ID when available.
 
 Report the campaign as connected only after verification. If access is missing, the details conflict or the target is ambiguous, leave verification pending and confirm with the operator before testing checkout. A test order still requires separate approval.
@@ -133,8 +133,18 @@ In SDK 0.5, `destinations` takes precedence over `providers`. Put IDs in the reg
 
 For `custom_required`, record the requested endpoint or notes for the developer working on this project. SDK 0.5 uses a page listener such as `next.analytics.on('*', …)`. Do not add an `analytics.providers.custom` block or send events from setup. Link to the [tracking guide](https://developers.nextcommerce.com/docs/campaigns/tracking) and [SDK custom listener reference](https://cart-sdk.nextcommerce.com/latest/analytics-reference/destinations/overview/).
 
+## Check the preview path
+
+Leave the preview path pending until you check the build. A campaign slug alone can point to a directory with no index page.
+
+1. For Page Kit, use the requested page or read the campaign’s `entry_url` in `_data/campaigns.json`. Both `presell` and `presell.html` select `src/<slug>/presell.html`. If the entry is blank, look for an index page.
+2. Run `npm run --silent build -- --json` after the last change. In the [build report](https://developers.nextcommerce.com/docs/campaigns/page-kit#json-build-output---json), match `pages[]` by `campaignSlug` and `inputFile`. Verify `status: "built"` and check that `outputFile` exists.
+3. Use the page’s `url`, which accounts for custom permalinks. Share `/<slug>/` only if the intended page builds there. Give a full link only after confirming the running server’s address and that the path serves the intended page.
+
+If the build fails or the page is missing or ambiguous, report the gap and leave the preview pending.
+
 ## Handoff
 
-Summarize the result in the project’s README or existing handoff note. Include the project directory, route, template, Map ID if supplied, installed Page Kit and SDK versions, file count, agent file outcome and unresolved warnings. State whether the project is demo-bound, connected or awaiting a key check. Never print the key.
+Summarize the result in the project’s README or existing handoff note. Include the project directory, campaign slug, verified preview path or pending check, template, Map ID if supplied, installed Page Kit and SDK versions, file count, agent file outcome and unresolved warnings. State whether the project is demo-bound, connected or awaiting a key check. Never print the key.
 
 Report store configuration as deferred or list the fields set and left blank. Include tracking status and any pending custom listener work. Continue with the [agent instructions](https://developers.nextcommerce.com/agent-setup/prompt.md) for the local preview and SDK wiring. After an authorized test order, follow them to compare the receipt with the saved order.
