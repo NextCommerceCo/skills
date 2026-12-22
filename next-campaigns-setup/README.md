@@ -1,74 +1,62 @@
 # Campaign Setup and Continuation
 
-Starts or continues a campaign from whatever you have: a funnel or store web
-address, a design, an existing campaign repository, or a saved Map. Intake
-follows the public
-[agent setup procedure](https://developers.nextcommerce.com/agent-setup/prompt.md),
-so any AI coding tool reads the same steps. When a new campaign-page-kit (CPK)
-project is the right next step, this skill creates the brand folder from the
-official starter tooling, downloads the starter template you choose, and fills
-in the configuration: store name and web address, optional phone and
-policy/support links, any analytics you want (Google Tag Manager, Facebook
-Pixel), and the Campaign Cart API key when you have one.
+You can start with a design, an offer sheet, a web address or a saved Map.
+The [campaign guide in Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+helps you and your coding assistant decide what to build. If you already have
+a campaign, open its project and continue there. A saved Map alone does not
+require installing Campaigns OS.
 
-**Where this skill stops:** it covers intake and first configuration only.
-Building the actual pages from a design, and everything later in a campaign's
-life, belongs to the separate
-[campaigns-os](https://github.com/NextCommerceCo/campaigns-os) package and its
-own skills. A project that already has a Campaigns OS Build Packet uses that
-package's own setup skill instead of this one.
+For a new Campaign Page Kit project, this skill creates the starter files in
+your current empty folder. You can review the layout before you have a store
+or campaign key. If your team keeps a separate folder for each brand, tell
+the assistant which workspace and brand to use.
 
-## What You Need
+## What you need
 
-- **Node.js installed** — the standard tooling the campaign kit runs on. If
-  you're not sure, your assistant can check for you.
-- **Your campaigns project folder** — where campaign brands live on your
-  computer. Your assistant asks for it if it isn't already configured.
-- **Store details** — store name and web address; a support phone number and
-  policy page links are optional but recommended.
-- **Three decisions**: the brand name, the public web address path for the
-  campaign, and which starter template to begin from.
-- **The Campaign Cart API key** for the campaign, when it exists. Without it
-  the preview runs against the starter templates' demo campaign, which is fine
-  for reviewing layout; the real key is bound later.
+Use a coding assistant with Node.js and npm available. See the
+[installation guide](../README.md) to add this skill.
 
-| You choose | Example |
-|-----------|---------|
-| Brand name (lowercase, hyphens) | acme |
-| Public route (the path in the campaign's web address) | grounding-mat |
-| Starter template | a family from the live template catalog; apollo for most campaigns |
+| For a new campaign | Example |
+|---|---|
+| Campaign name | Grounding Mat |
+| Public address path | grounding-mat |
+| Starter template | Apollo for a one-page checkout, or Apollo MV for product variants |
 
-## Install
+If you don't know which template fits, describe your offer and the options
+shoppers need to choose. Your assistant can recommend one.
 
-See the [repo README](../README.md) for installation. If you're not sure how,
-ask whoever set up your AI assistant — or ask the assistant itself.
+## How to ask
 
-## How to Use
+> Set up Grounding Mat in this empty folder. Use grounding-mat as the path
+> and Apollo for checkout. I only want to review the layout for now.
 
-Ask your AI assistant something like:
+> Continue the campaign in this project. Use my saved Map and keep the
+> existing tools and hosting.
 
-> Run next-campaigns-setup — new campaign for brand acme, route
-> grounding-mat, based on the apollo template.
+To add store details, provide the store name and web address. You can also
+supply a support phone number, policy links and tracking IDs.
 
-Or, to start from something that already exists:
+When you're ready to connect checkout, use the campaign's public API key.
+With your approval, the assistant rebuilds the pages and checks the campaign
+name, currency and ID when available. If it can't confirm the campaign,
+it leaves the check pending. Test orders require separate approval.
 
-> Run next-campaigns-setup — build a campaign from https://example.com/offer.
+## What happens next
 
-For a new project it gathers the three decisions first, then collects all the configuration
-details in one message, sets everything up, and finishes with a report and
-next steps — typically starting the local preview so you can see the campaign
-page load.
+The assistant reports which files it created, which settings are pending
+and whether the campaign still uses demo data. Follow the
+[campaign guide](https://developers.nextcommerce.com/docs/agent-setup)
+for a local preview, connecting the cart and checking an authorized test order.
+For custom analytics, the handoff records what your developer needs to
+implement using the [tracking guide](https://developers.nextcommerce.com/docs/campaigns/tracking).
 
 ## Safety
 
-- It refuses to overwrite a campaign folder that already exists.
-- The API key and store details end up in the campaign's local configuration
-  files as plain text — that's how the kit works — so review what you share if
-  that project is pushed somewhere public.
-- A preview made without your key shows the demo store's prices and checkout.
-  Use it to look at layout, not as proof of your campaign, and don't place
-  orders on it.
-- If the scaffolding tool fails, the skill reports exactly what failed and
-  stops — it never improvises a partial setup.
-- Analytics are only wired up when you provide real tracking IDs — no
-  placeholder tracking is ever added.
+- The skill stops if the campaign folder or its entry in the project already exists.
+  An existing Campaigns OS Build Packet stays with the project's pinned tools.
+- A demo campaign uses the demo store's prices and checkout. Use it only for
+  layout review. Never place orders against it.
+- Campaign keys and store details appear in local files as plain text.
+  Review those files before sharing. Never supply an Admin API token for setup.
+- Setup leaves tracking disabled unless you request it and supply real IDs.
+  Sending analytics, placing test orders and publishing require separate approval.
