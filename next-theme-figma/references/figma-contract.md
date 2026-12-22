@@ -102,37 +102,49 @@ Record:
 Use this canonical variable namespace. Alias matching is exact and
 case-sensitive after trimming whitespace.
 
-The **Bound** column records what the Debranded Sections library and a
-merchant storefront file built on it actually bind, confirmed against the live
-files on 2026-09-08 by the library's owner. `yes` rows exist in both files. `reserved` rows are names this contract holds open
-for the design side; nothing binds them today, so an export must not expect
-them, and a handoff that records one is transcribing intent rather than the
-file. The file is the truth over any handoff PDF or doc table.
+The **Bound** column records where each name was seen bound in a live file,
+read on 2026-09-08 across the Debranded Sections library (its Sections and Demo
+pages) and merchant files built on it. `library` means the library file binds
+it, `merchant` means at least one merchant file does, and `library, merchant`
+means both. `reserved` rows are names this contract holds open for the design
+side; nothing binds them today, so an export must not expect them, and a handoff
+that records one is transcribing intent rather than the file. The file is the
+truth over any handoff PDF or doc table.
 
 | Canonical name | Aliases | Type | Bound |
 |---|---|---|---|
-| `color/brand/primary` | `brand/primary` | color | yes |
-| `color/brand/secondary` | `brand/secondary` | color | yes |
+| `color/brand/primary` | `brand/primary` | color | library, merchant |
+| `color/brand/secondary` | `brand/secondary` | color | library, merchant |
+| `color/brand/tertiary` | — | color | merchant |
 | `color/brand/accent` | `brand/accent` | color | reserved |
-| `color/brand/whitespace` | `surface/background`, `surface/bg` | color | yes |
-| `color/text/primary` | `text/primary` | color | yes |
-| `color/text/secondary` | `text/secondary` | color | reserved |
+| `color/brand/whitespace` | `surface/background`, `surface/bg` | color | library, merchant |
+| `color/background/white` | — | color | library, merchant |
+| `color/background/brand tint` | — | color | merchant |
+| `color/text/primary` | `text/primary` | color | library, merchant |
+| `color/text/secondary` | `text/secondary` | color | merchant |
+| `color/text/tertiary` | — | color | merchant |
+| `color/text/white` | — | color | library, merchant |
 | `color/text/inverse` | `text/inverse` | color | reserved |
-| `color/border/default` | `border/default` | color | yes |
+| `color/border/default` | `border/default` | color | library, merchant |
+| `color/border/dark` | — | color | merchant |
+| `color/ui/yellow`, `color/ui/red` | — | color | library |
+| `color/ui/verified` | — | color | merchant |
 | `color/state/success` | `state/success` | color | reserved |
 | `color/state/warning` | `state/warning` | color | reserved |
 | `color/state/error` | `state/error` | color | reserved |
-| `spacing/sectionpadding-small`, `-medium`, `-big` | — | dimension | yes |
-| `spacing/contentgap-tiny`, `-small`, `-medium`, `-big` | — | dimension | yes |
-| `spacing/contentgap-8static` | — | dimension | yes |
-| `radius/radius-medium` | `radius/medium` | radius | yes |
-| `radius/radius-small`, `-big` | `radius/small`, `radius/big` | radius | reserved |
-| `font/size-heading2` | — | font-size | yes |
-| `font/size-heading1`, `-heading3` | — | font-size | reserved |
-| `font/size-p-small`, `-p-big` | — | font-size | yes |
+| `spacing/sectionpadding-tiny`, `-small`, `-medium`, `-big` | — | dimension | library, merchant |
+| `spacing/contentgap-tiny`, `-small`, `-medium`, `-big` | — | dimension | library, merchant |
+| `spacing/contentgap-8static` | — | dimension | library, merchant |
+| `spacing/contentgap-large`, `spacing/contentgap-4static` | — | dimension | library |
+| `container/spacing-sides-narrow` | — | dimension | library |
+| `radius/radius-small`, `-medium` | `radius/small`, `radius/medium` | radius | library, merchant |
+| `radius/radius-big` | `radius/big` | radius | reserved |
+| `font/size-heading2` | — | font-size | library, merchant |
+| `font/size-heading1`, `-heading3` | — | font-size | library |
+| `font/size-p-tiny`, `-p-small`, `-p-medium`, `-p-large`, `-p-big` | — | font-size | library, merchant |
 | `font/size-p` | — | font-size | reserved |
 | `font/family-heading`, `font/family-body` | — | font-family | reserved |
-| `maxw/cta` | — | dimension | yes |
+| `maxw/cta` | — | dimension | library, merchant |
 | `maxw/container` | — | dimension | reserved |
 
 There is no `surface/*` collection in the library; the alias exists only so an

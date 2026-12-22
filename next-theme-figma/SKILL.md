@@ -1,6 +1,6 @@
 ---
 name: next-theme-figma
-version: 0.10.3
+version: 0.10.4
 description: |
   Audit, inspect, extract assets from, and prepare Figma storefront designs as
   a validated handoff package for next-theme-dev (Spark, Intro Bootstrap, or

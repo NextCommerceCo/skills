@@ -691,6 +691,14 @@ class TokensManifestTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("names: 6 canonical, 1 alias, 0 unknown", result.stdout)
 
+    def test_names_the_library_binds_are_canonical(self):
+        def mutate(fixture):
+            fixture["tokens"]["tokens"][6]["figma_name"] = "font/size-p-medium"
+
+        result = self.run_case(mutate)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("names: 7 canonical, 0 alias, 0 unknown", result.stdout)
+
     def test_new_package(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / "package"
