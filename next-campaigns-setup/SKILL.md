@@ -77,7 +77,7 @@ npx --no-install campaign-init --non-interactive --json \
   --keep-ai-context
 ```
 
-For a layout review, omit the key even if one is available. To connect an authorized campaign during setup, add `--api-key "<campaign-key>"` using only its browser-visible Campaign Cart API key. You can bind it later with `npm run config`.
+Leave the key out of the initializer. Connect the campaign separately if requested.
 
 | Exit code | Action |
 |---|---|
@@ -91,15 +91,25 @@ For a layout review, omit the key even if one is available. To connect an author
 
 If initialization fails, stop before configuration. Preserve the error without exposing keys. Do not copy a template, patch its registry or download agent files by hand to bypass a failure.
 
-Check `campaign.sdk_version`, `writes.files_extracted`, `writes.ai_context` and `warnings`. Verify the new folder and registry entry. Report a missing SDK version or failed context write. If you passed a key to the CLI, check `writes.api_key_applied` and the resulting configuration without printing the key. An exit code of zero alone does not prove the key was applied.
+Check `campaign.sdk_version`, `writes.files_extracted`, `writes.ai_context` and `warnings`. Verify the new folder and registry entry. Report a missing SDK version or failed context write.
 
-**For layout only, skip Phase 2 and give the handoff below.** Skip store, policy and tracking questions. Without a merchant key the starter uses demo pricing and checkout. Record that the campaign is demo-bound. Never place orders against the demo store or use its results to verify a merchant offer.
+**For layout only, go straight to the handoff.** Skip store, policy and tracking questions. Without a merchant key the starter uses demo pricing and checkout. Record that the campaign is demo-bound. Never place orders against the demo store or use its results to verify a merchant offer.
 
 ## Phase 2 — Configure the new campaign if requested
 
-### Gather and validate the inputs
+Connection and store details are independent. Complete only the requested steps.
 
-Use the supplied store details and CampaignSpec first. Ask together for missing store name (`campaign.store_name`) and store URL. Leave configuration pending if either is unavailable. The campaign key, phone, policy links and tracking IDs are optional.
+### Connect the campaign
+
+1. With approval, set `window.nextConfig.apiKey` in `src/<campaign-slug>/assets/config.js` to the public Campaign API key. Preserve other settings, including analytics keys. Use `npm run config` only in an interactive terminal. Otherwise it can exit successfully and leave the demo key in place.
+2. Rebuild with `npm run build`. Check the selected slug's output under `_site/` for the updated configuration without printing the key.
+3. Get separate approval for store access before loading the connected preview. Keep external tracking isolated. Confirm the preview loads the updated configuration and use that key to [retrieve the campaign](https://developers.nextcommerce.com/docs/campaigns/api/campaigns/campaignRetrieve). Match `name` and `currency` to the intended campaign and compare `id` with the approved campaign ID when available.
+
+Report the campaign as connected only after verification. If access is missing, the details conflict or the target is ambiguous, leave verification pending and confirm with the operator before testing checkout. A test order still requires separate approval.
+
+### Gather and validate store details
+
+Use the supplied store details and CampaignSpec first. Ask together for missing store name (`campaign.store_name`) and store URL. Leave store details pending if either is unavailable. Phone, policy links and tracking IDs are optional.
 
 Use `campaign.footer_links[]` for policy and support links and `campaign.tracking` for tracking intent. Save `campaign.seo` for the later build. Check that supplied store and policy URLs use HTTPS and have a valid domain. Resolve invalid values before editing either file. Ask about tracking only when the user or spec requests it.
 
@@ -107,7 +117,7 @@ Use `campaign.footer_links[]` for policy and support links and `campaign.trackin
 
 Read `src/<campaign-slug>/assets/config.js` and the matching `_data/campaigns.json` entry before editing. Preserve comments, other fields and every other campaign.
 
-- In `config.js`, set `storeName` to the lowercase, hyphenated store name. Preserve the demo `apiKey` until the user authorizes connecting the campaign. If authorized, use the selected campaign’s browser-visible key and verify that `apiKey` matches it.
+- In `config.js`, set `storeName` to the lowercase, hyphenated store name. Leave `apiKey` unchanged when updating store details.
 - In `campaigns.json`, set `store_name` and `store_url`. Fill `store_phone` (display format), `store_phone_tel` (telephone format), `store_terms`, `store_privacy`, `store_contact`, `store_returns` and `store_shipping` from the supplied values. Use `""` for omitted optional fields.
 
 ### Tracking

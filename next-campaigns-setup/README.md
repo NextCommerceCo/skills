@@ -33,10 +33,13 @@ shoppers need to choose. Your assistant can recommend one.
 > Continue the campaign in this project. Use my saved Map and keep the
 > existing tools and hosting.
 
-If you want to configure the new campaign now, provide the store name and
-web address. You can also supply a support phone number, policy links,
-tracking IDs and the campaign's browser-visible API key. You can add the
-key later.
+To add store details, provide the store name and web address. You can also
+supply a support phone number, policy links and tracking IDs.
+
+When you're ready to connect checkout, use the campaign's public API key.
+With your approval, the assistant rebuilds the pages and checks the campaign
+name, currency and ID when available. If it can't confirm the campaign,
+it leaves the check pending. Test orders require separate approval.
 
 ## What happens next
 
