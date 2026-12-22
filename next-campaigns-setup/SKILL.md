@@ -28,8 +28,8 @@ Start with the [agent instructions](https://developers.nextcommerce.com/agent-se
 
 | What you have | What to do |
 |---|---|
-| A URL, design or saved Map | Follow the [campaign guide](https://developers.nextcommerce.com/docs/agent-setup) to identify the intended pages and offer. A saved Map alone does not require Campaigns OS. |
-| An existing or cloned campaign, including a custom frontend | Continue in that repo using the guide. Skip scaffolding. |
+| A URL, design or saved Map | Follow the agent instructions to identify the intended pages and offer. A saved Map alone does not require Campaigns OS. |
+| An existing or cloned campaign, including a custom frontend | Continue in that repo using the agent instructions. Skip scaffolding. |
 | A pinned Campaigns OS project or Build Packet (`campaign-runtime.build.json`) | Read the pinned instructions. When the installed version, campaign and packet revision match, run `npx --no-install campaigns-os next --packet <packet-path> --json` with the existing packet. Use the bundled `next-campaigns-os-setup` only when setup is due. Report any mismatch. Never reinstall, scaffold or write stage records by hand. |
 | A new Campaign Page Kit (CPK) campaign | Use Phase 1 below. Store configuration in Phase 2 is optional. |
 | A separate request to provision campaigns, packages or offers | Use `next-campaigns-create` with authorized Admin API access and its approval checks. |
@@ -137,4 +137,4 @@ For `custom_required`, record the requested endpoint or notes for the developer 
 
 Summarize the result in the project’s README or existing handoff note. Include the project directory, route, template, Map ID if supplied, installed Page Kit and SDK versions, file count, agent file outcome and unresolved warnings. State whether the project is demo-bound, connected or awaiting a key check. Never print the key.
 
-Report store configuration as deferred or list the fields set and left blank. Include tracking status and any pending custom listener work. Continue with the [campaign guide in Developer Docs](https://developers.nextcommerce.com/docs/agent-setup) for the local preview and SDK wiring. After an authorized test order, follow the guide to compare the receipt with the saved order.
+Report store configuration as deferred or list the fields set and left blank. Include tracking status and any pending custom listener work. Continue with the [agent instructions](https://developers.nextcommerce.com/agent-setup/prompt.md) for the local preview and SDK wiring. After an authorized test order, follow them to compare the receipt with the saved order.
