@@ -40,11 +40,11 @@ For installation, follow the [skills README](https://github.com/NextCommerceCo/s
 
 ## Phase 1 — Scaffold a new campaign
 
-### Choose the project and route
+### Choose the project and campaign slug
 
 Use the **current empty project directory** by default. No brand folder or `CPK_ROOT` is required. If the project uses a managed workspace, follow its existing convention. For a requested per-brand layout, use `<CPK_ROOT>/<brand-name>/` as the project directory. Resolve the root from the project or its environment and use the agreed lowercase brand slug. Ask for a path or brand only if this layout needs one. A configured environment variable alone does not select a workspace.
 
-Reuse the supplied campaign name, public route slug and starter family. Ask for any missing decisions together.
+Reuse the supplied campaign name, campaign slug and starter family. Ask for any missing decisions together.
 
 - Use `campaign.slug` from a supplied CampaignSpec when present. The slug identifies `src/<campaign-slug>/`. The first page can have a different path. Start the slug with a lowercase letter or digit and use only lowercase letters, digits and hyphens. Keep `spec_identity.map_id` separate for the handoff.
 - Keep the chosen template. Otherwise check the [starter catalog](https://github.com/NextCommerceCo/campaign-cart-starter-templates/blob/main/templates.json) and recommend a family for the offer and pages. For example, `apollo` has a single-step checkout and `apollo-mv-single-step` handles variants. Use `landing` only for a standalone landing or presell page.
@@ -137,8 +137,8 @@ For `custom_required`, record the requested endpoint or notes for the developer 
 
 Leave the preview path pending until you check the build. Share `/<slug>/` only if the intended page builds there.
 
-1. Use the requested page or read the campaign’s `entry_url` in `_data/campaigns.json`. Split at the first `?` and keep the query for the preview. For the source match, trim whitespace, surrounding slashes and a trailing `.html` (case-insensitive). Keep nested folders. An empty path selects `index.html`.
-2. Run `npm run --silent build -- --json` after the last change. In the [build report](https://developers.nextcommerce.com/docs/campaigns/page-kit#json-build-output---json), match `pages[]` by `campaignSlug` and `inputFile`. Verify `status: "built"` and check that `outputFile` exists.
+1. Use the requested page or read the campaign’s `entry_url` in `_data/campaigns.json`. Split at the first `?` and keep the query for the preview. For the source match, trim whitespace, surrounding slashes and a trailing `.html` (case-insensitive). Keep nested folders. For a missing or empty path, match only `src/<slug>/index.html`.
+2. After the last change, use the project’s package manager to run the build with `--json`. For npm, run `npm run --silent build -- --json`. In the [build report](https://developers.nextcommerce.com/docs/campaigns/page-kit#json-build-output---json), match `pages[]` by `campaignSlug` and `inputFile`. Verify `status: "built"` and check that `outputFile` exists.
 3. Check every built row across all campaigns. If another input writes the same `outputFile`, report both inputs and leave the preview pending. Only the later writer gets the `DUPLICATE_OUTPUT` warning.
 4. Carry the intended preview parameters onto the matched page’s `url`. For example, `/presell.html?tier=3` selects `src/<slug>/presell.html`. If it builds at `/sale/`, check `/sale/?tier=3`. Page Kit’s local dev link adds `&debugger=true` to that query. Share a full link only after confirming the server address and that the link shows the intended page and offer.
 

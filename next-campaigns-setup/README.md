@@ -45,7 +45,7 @@ it leaves the check pending. Test orders require separate approval.
 
 The assistant checks where the first page was built. For example, a campaign
 with the slug `grounding-mat` might open at `/grounding-mat/presell/`.
-If it can’t verify the path, it tells you what’s missing.
+If it can't verify the path, it tells you what's missing.
 
 The handoff lists the files created, pending settings and whether the campaign
 still uses demo data. Follow the
