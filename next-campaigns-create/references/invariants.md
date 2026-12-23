@@ -1,8 +1,8 @@
 # next-campaigns-create: invariants
 
-Companion to `SKILL.md`. These hold on every path. Load this file before asking
-the operator to approve anything: the Phase 4 plan, an edit preview (Phase 7), a
-change set (U4) or a clone preview. Check what you are about to show against it.
+Check these rules before requesting approval for a [new campaign](create.md),
+an [edit](edit-in-place.md), a [change set](update-path.md#u4-diff) or
+a [clone](clone.md).
 
 ## Offer construction
 
@@ -19,8 +19,7 @@ existing offer semantics, including `all_packages`.
 Beside the doctrine:
 
 - One package per variant and purchase terms (one-time, or each interval and
-  interval count), and one campaign shipping method per store code (SKILL.md,
-  Platform uniqueness rules).
+  interval count), and one campaign shipping method per store code ([review and approval](../SKILL.md#review-and-approval)).
 - A full-price package sold after the order is `--post-purchase`, never a
   bump.
 - Never infer a price in an additional currency. It comes from a prices file the

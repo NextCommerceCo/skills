@@ -28,9 +28,9 @@ Token permissions:
 | `catalogue:read` | `discover` (`GET /products/`, the variant ids packages point at) |
 | `gateways:read` | `discover` (`GET /gateway-groups/`) |
 | `shipping_methods:read` | `discover` (`GET /shipping-methods/`, the store's shipping method codes) |
-| `campaigns:read` | every GET under `/campaigns/`: `discover`, `plan --check-store`, `apply`, `verify`, `teardown`, `edit` (including `--undo` and finishing or rolling back an interrupted edit), `adopt`, `diff`, `update` |
-| `campaigns:write` | every write under `/campaigns/`: `apply`, `edit` (including `--undo` and a rollback), `teardown`, `update` |
-| `metadata:read` | the metadata audit in `discover` |
+| `campaigns:read` | every GET under `/campaigns/` including `clone`, `discover`, `plan --check-store`, `apply`, `verify`, `teardown`, `edit` (including `--undo` and finishing or rolling back an interrupted edit), `adopt`, `diff`, `update` |
+| `campaigns:write` | every write under `/campaigns/` including `clone`, `apply`, `edit` (including `--undo` and a rollback), `teardown`, `update` |
+| `metadata:read` | the metadata audit in `discover` and `metadata` |
 | `metadata:write` | `metadata --apply` |
 
 `GET /campaigns/{id}/shipping-methods/` reads the methods configured for
@@ -104,14 +104,53 @@ retrieve.
 | `discover` | GET | `/api/admin/store/`, `/api/admin/gateway-groups/`, `/api/admin/shipping-methods/`, `/api/admin/products/`, `/api/admin/campaigns/`, `/api/admin/campaigns/{id}/offers/` (the Offers API probe), `/api/admin/metadata/` |
 | `metadata --apply` | POST | `/api/admin/metadata/` |
 | `reland` | none | rewrites the plan's `landed_prices` locally. No requests |
-| `apply` | POST, PUT, GET, PATCH | rows 1 to 5 and 29 of the write inventory in SKILL.md; the GET and the backstop PATCH only on an offer created with `available: false` |
+| `apply` | POST, PUT, GET, PATCH | rows 1 to 5 and 29 of the [write inventory](#write-inventory); the GET and the backstop PATCH only on an offer created with `available: false` |
 | `clone` | GET, POST, PATCH | source read-back, clone POST (write inventory row 27), optional destination rename (row 28) |
 | `verify` | GET, POST | campaign read-back, then `/api/v1/carts/calculate/` on the Cart API, and `/api/v1/campaigns/?currency=` per currency on a campaign with additional currencies; a clone run skips the Cart API |
-| `edit` | GET, PATCH, POST | read-back, then rows 10 to 12 of the write inventory in SKILL.md |
-| `teardown` | GET, DELETE | read-back, then rows 6 to 9 of the write inventory in SKILL.md |
+| `edit` | GET, PATCH, POST | read-back, then rows 10 to 12 of the [write inventory](#write-inventory) |
+| `teardown` | GET, DELETE | read-back, then rows 6 to 9 of the [write inventory](#write-inventory) |
 | `adopt` | GET | `/api/admin/campaigns/{id}/`, its `packages/`, `shipping-methods/` and `offers/` lists, then `/api/admin/campaigns/{id}/offers/{offerId}/` for each offer's scope. No writes |
 | `diff` | GET | the same reads as `adopt`. No writes |
-| `update` | PATCH, POST, PUT, DELETE, GET | rows 13 to 22 of the write inventory in SKILL.md, plus row 3 (the image PUT) for any package whose image the change set sets, after the same reads and again at the end to refresh the manifest |
+| `update` | PATCH, POST, PUT, DELETE, GET | rows 13 to 22 of the [write inventory](#write-inventory), plus row 3 (the image PUT) for any package whose image the change set sets, after the same reads and again at the end to refresh the manifest |
+
+## Write inventory
+
+Match the proposed operation to its approval in [SKILL.md](../SKILL.md#review-and-approval).
+The table also lists local files and requests that perform no store writes.
+
+| # | Mutation | Covered by |
+|---|---|---|
+| 1 | `POST /api/admin/campaigns/` (create the campaign) | Phase 4 plan review + `apply --yes --plan-sha256` |
+| 2 | `POST /api/admin/campaigns/{id}/packages/` (one per variant and purchase terms) | same |
+| 3 | `PUT /api/admin/campaigns/{id}/packages/{id}/image/` (only when the plan sets an override, only on a package the manifest owns) | same. on a campaign that already exists it is a PUT op in the change set, under the same gate as rows 13 to 22 |
+| 4 | `POST /api/admin/campaigns/{id}/shipping-methods/` | same |
+| 5 | `POST /api/admin/campaigns/{id}/offers/` (tiers and vouchers, with `available` on the body when the plan sets it). For an offer created with `available: false`, one GET proves it is off, and `PATCH .../offers/{id}/` `{"available": false}` follows only if the store ignored the field | same |
+| 6 to 9 | `DELETE` offers, shipping methods, packages, campaign | teardown only: manifest-bound, identity read-back, `--yes`. refused on an adopted campaign |
+| 10 | `PATCH /api/admin/campaigns/{id}/packages/{id}/` (the `prices[]` rows, on a package this run created) | Phase 7 edit preview + `edit --yes --edit-sha256 --live-traffic` |
+| 11 | `PATCH /api/admin/campaigns/{id}/offers/{id}/` (benefit value and rounding, the condition, `available`, on an offer this run created) | same |
+| 12 | `POST /api/admin/campaigns/{id}/offers/` (an offer added to a campaign this run created, with `available` on the body when the edit sets it. the same read-back and backstop PATCH as row 5) | same |
+| 13 | `PATCH /api/admin/campaigns/{id}/` (name, language, gateway group, payment and express method lists, shipping countries, additional currencies, statement descriptor, PayPal account id. never `currency`) | U4 change-set review + `update --yes --change-set-sha256` |
+| 14 | `PATCH /api/admin/campaigns/{id}/packages/{id}/` (name, `prices[]` for the campaign currency and each additional currency the change set prices, recurring interval. on a package the same change set creates, a prices-only PATCH after its POST) | same |
+| 15 | `POST /api/admin/campaigns/{id}/packages/` on a campaign that already exists | same |
+| 16 | `DELETE /api/admin/campaigns/{id}/packages/{id}/` | same, plus `--allow-delete` |
+| 17 | `PATCH /api/admin/campaigns/{id}/shipping-methods/{id}/` (`prices[]` for the campaign currency and each additional currency the change set prices. after a POST in the same change set, prices only) | same as row 13 |
+| 18 | `POST /api/admin/campaigns/{id}/shipping-methods/` on a campaign that already exists | same as row 13 |
+| 19 | `DELETE /api/admin/campaigns/{id}/shipping-methods/{id}/` | same as row 13, plus `--allow-delete` |
+| 20 | `PATCH /api/admin/campaigns/{id}/offers/{id}/` (name, type, code, `available`, and the whole `condition` and `benefit` when either changes) | same as row 13 |
+| 21 | `POST /api/admin/campaigns/{id}/offers/` on a campaign that already exists | same as row 13 |
+| 22 | `DELETE /api/admin/campaigns/{id}/offers/{id}/` | same as row 13, plus `--allow-delete` |
+| 23 | `POST /api/admin/metadata/` (only the missing campaign metadata definitions) | `metadata --apply` after separate operator approval |
+| 24 | local JSON under the run directory: discovery, plan, manifest, verify report, the edit receipts `edit-<n>-receipt.json`, `change-set.json`, the merged plan `campaign-plan.<sha8>.json` and the archived plans beside it, `.run.lock` | local files only |
+| 25 | `POST /api/v1/carts/calculate/` on the Cart API in `verify` (with `currency` for a cart in an additional currency), and on a campaign with additional currencies `GET /api/v1/campaigns/?currency=<code>` once per currency | authorized pricing reads only |
+| 26 | `GET` of the public `skills.json` on GitHub, cached in `${XDG_CACHE_HOME:-~/.cache}/next-skills/catalog.json`, in `check-update` | read-only without credentials, skipped with `NEXT_SKILLS_NO_UPDATE_CHECK=1` |
+| 27 | bodyless `POST /api/admin/campaigns/{source_id}/clone/` | clone preview + `clone --yes --clone-sha256` |
+| 28 | `PATCH /api/admin/campaigns/{new_id}/` with only `name`, on the campaign row 27 just created | same clone approval, only when a name was requested |
+| 29 | `PATCH /api/admin/campaigns/{id}/packages/{id}/` and `.../shipping-methods/{id}/` with `prices[]` in the additional currencies and `recalculate_prices: false`, right after that object's create in `apply` (only when the plan fixes those prices) | Phase 4 plan review + `apply --yes --plan-sha256`, like rows 1 to 5 |
+
+Only the clone destination can be renamed or removed. A clone's manifest
+records its approved snapshot and destination inventory in place of a plan.
+For an interrupted edit, the receipt records the live traffic answer.
+No command removes a package image or edits an existing metadata definition.
 
 ## Field notes and live gotchas
 
@@ -656,10 +695,9 @@ platform release or a later date can read back differently, and the open points
 in "Not yet verified against a live store" below are all still open.
 
 No store, campaign or key is named, because this repository is public. That also
-means you cannot check the record against the stores it was read from. You do
-not have to: the reads are `discover`, `adopt` and the GETs `diff` sends, so
-anyone with a `campaigns:read` key can repeat every one of them against a
-campaign on their own store and see the same fields or find that they differ.
+means you cannot check the record against the stores it was read from. With `campaigns:read`, an operator can repeat the campaign reads using
+`adopt` and `diff`. Full `discover` also needs the other read permissions
+listed under [Auth and host](#auth-and-host).
 
 | What was read | What came back on 2026-10-08 | Effect on the design |
 |---|---|---|
@@ -712,7 +750,7 @@ teardown later deletes it, as this run's.
 
 | Rule | Source |
 |---|---|
-| Hero packages: every purchasable hero variant, or only the `--hero-variants` ids (each a purchasable variant of the hero whose option title does not name a subscription, given once); every hero-scoped row and offer uses that set | Operator input: SKILL.md Phase 3, Hero product id |
+| Hero packages: every purchasable hero variant, or only the `--hero-variants` ids (each a purchasable variant of the hero whose option title does not name a subscription, given once); every hero-scoped row and offer uses that set | [Hero product and purchase terms](create.md#hero-product-and-purchase-terms) |
 | Low CTC: the quantity-tier structure | [Cost-to-consumer decides the structure](offer-doctrine.md#cost-to-consumer-decides-the-structure), [Standard tiers](offer-doctrine.md#standard-tiers) |
 | `--offer-type bxgy`: one count-(X+Y) offer at 100×Y/(X+Y)% off every hero unit | [Buy-X-get-Y approximation](offer-doctrine.md#buy-x-get-y-approximation), [worked-examples.md](worked-examples.md) |
 | `--gift` / `--offer-type gwp`: gift package + 100% offer scoped only to it | [Gift with purchase](offer-doctrine.md#gift-with-purchase) |
@@ -725,8 +763,8 @@ teardown later deletes it, as this run's.
 | Voucher code `{SHORT NAME}{PCT}`: distinctive words, at most 12 characters, discount rounded down; a clash stops for `--short-name` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Package names | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Campaign name = hero product; gateway group must carry the currency and every additional currency | [Campaign settings](offer-doctrine.md#campaign-settings) |
-| `--additional-currencies`: codes the store has enabled, never the campaign currency; with `--prices-file`, a fixed price for every package and shipping method in each | Operator input: SKILL.md Phase 3, Markets |
-| `--post-purchase <variant_id>:<price>`: a package sold after the order at its price, no voucher; reuses a package already on that variant at that price | Operator input: SKILL.md Phase 3, Bumps, upsells and post-purchase |
+| `--additional-currencies`: codes the store has enabled, never the campaign currency; with `--prices-file`, a fixed price for every package and shipping method in each | [Markets and shipping](create.md#markets-and-shipping) |
+| `--post-purchase <variant_id>:<price>`: a package sold after the order at its price, no voucher; reuses a package already on that variant at that price | [Bumps and upsells](create.md#bumps-and-upsells) |
 | Landed price is a forecast until confirmed against `carts/calculate` | [Rounding and stacking](offer-doctrine.md#rounding-and-stacking) |
 
 CTC and the anchor price are operator inputs. The tool never classifies CTC from a

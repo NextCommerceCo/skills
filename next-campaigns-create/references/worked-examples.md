@@ -209,7 +209,7 @@ observed. To resume, write one operation per offer:
 ]}
 ```
 
-Preview and approve it with `edit` (SKILL.md Phase 7), then run `verify` again.
+Preview and approve it with [`edit`](edit-in-place.md), then run `verify` again.
 That second run prices the discounted totals in the second table and the exit
 voucher.
 
