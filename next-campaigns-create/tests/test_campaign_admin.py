@@ -626,6 +626,17 @@ class Recommendation(unittest.TestCase):
         self.assertNotIn("next-campaigns-setup", "\n".join(plan["handoff"]))
         self.assertTrue(any("Min-spend" in h for h in plan["handoff"]))
 
+    def test_paused_gift_handoff_requires_a_zero_price_before_selection(self):
+        for mode in ("auto", "select"):
+            with self.subTest(mode=mode):
+                plan = ca.recommend(self.disc, ns(gift=["7:24.95"], gift_mode=mode, offers_available="false"))
+                row = next(r for r in plan["landed_prices"] if r["package_keys"] == ["gift-7"])
+                self.assertEqual(row["order_total"], "24.95")
+                message = next(h for h in plan["handoff"] if "gift package IDs" in h)
+                self.assertIn("offer is active", message)
+                self.assertIn("zero in each currency", message)
+                self.assertEqual("noSlot" in message, mode == "auto")
+
     def test_gwp_low_ctc_rationale(self):
         plan = ca.recommend(self.disc, ns(offer_type="gwp", ctc="low", gift=["7:24.95"]))
         self.assertEqual(ca.validate_plan(plan), [])

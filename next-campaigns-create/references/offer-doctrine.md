@@ -103,8 +103,8 @@ emit a non-monotonic mix.
 Different product or variant as the free item is a platform gap: the API has
 no separate benefit `package_ids`. Putting both SKUs in one scope discounts
 the paid item too. Scoping only the gift makes the condition track gift
-quantity. Use `--offer-type gwp` for a gift package that is free whenever it
-is in the cart, not when the hero qualifies.
+quantity. For a separate gift package use `--offer-type gwp` and follow the
+[gift activation checks](#gift-with-purchase) before offering it for free.
 
 `--ctc high` refuses BXGY. It is a quantity structure.
 
@@ -132,7 +132,11 @@ With `--offer-type gwp` the hero sells at the anchor as a single unit with no
 quantity tiers, at either CTC. To keep quantity tiers beside a gift, use
 `--offer-type quantity --gift ...`.
 
-The gift is free whenever it is in the cart. A gift-only cart is free on the
+With the 100% offer enabled, the gift is free whenever it is in the cart.
+If the offer is off or missing, the shopper can pay the package price.
+Keep gift selection, automatic addition and free-gift copy off until the
+offer is active and the gift line is verified at zero in each currency.
+A gift-only cart with the offer active is free on the
 line and still pays shipping, because free-shipping offers stay on the hero
 keys. Qualification is cart composition, not hero quantity or spend.
 
@@ -388,7 +392,7 @@ Unit-price rounding:
 
 The offer's `price_rounding` setting pins the cents of the discounted unit price.
 It changes the target, not the line structure. The skill asks the operator for
-it on every run (SKILL.md, Phase 3 "Price rounding"); the engine treats an
+it on every run ([rounding and availability](create.md#rounding-and-availability)). The engine treats an
 omitted `--rounding` as no rounding. The API accepts these values:
 
 - `null` (no rounding)

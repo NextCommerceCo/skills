@@ -1,26 +1,21 @@
 # Campaign Provisioning
 
-Creates a campaign in your store's Campaigns App, with its packages, shipping
-and offers, from a plan you approve first, and changes a campaign you already
-have. Your AI assistant looks at what your store already has, suggests how the
-campaign should be set up, and shows you every change it will make and the
-prices your customers will pay. Nothing is created or changed until you say go.
-At the end you get the campaign key and the package IDs your funnel pages need.
+Use this skill to set up a NEXT campaign or change an existing one. You
+review the proposed changes and prices before your assistant writes to
+the store. Your page builder gets the campaign ID, the location of the
+campaign key and the package, shipping and offer details.
 
-To build or update the pages, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
-in your existing project. If you want a new Page Kit project, use
-[Campaign Setup](https://github.com/NextCommerceCo/skills/tree/main/next-campaigns-setup). A saved Map can travel with either
-choice. Checking prices here does not place a test order.
+| What you need | What your assistant does |
+|---|---|
+| A new campaign | Proposes packages, shipping and offers based on your products and prices. |
+| A quick change to a campaign the skill created | Shows the old and new values and saves a receipt for undo. |
+| A campaign created elsewhere or a broader change | Confirms the campaign, then compares your proposed changes with the store. |
+| A copy on the same store | Previews the copy. The new campaign gets its own key and keeps the reference IDs your pages use. |
 
-Use it when a new product or offer needs a campaign to exist on your store
-before the funnel is built, and later when a price, an offer or a setting on
-that campaign has to change. A quick change to a campaign it built, such as a
-price, an offer's percentage, which products an offer covers, pausing an offer
-or adding one, it makes in place. For a campaign someone else built, or for the
-campaign's own settings, its shipping prices, or adding and removing packages,
-it takes the campaign over first and then works from a reviewed list of changes.
-It can also copy a campaign you already have into a new one, keeping the IDs
-your funnel pages use.
+For page work, follow [Developer Docs](https://developers.nextcommerce.com/docs/agent-setup)
+in your existing project. For a new Page Kit project, use
+[Campaign Setup](https://github.com/NextCommerceCo/skills/tree/main/next-campaigns-setup).
+Checking prices here never places an order.
 
 ## What You Need
 
@@ -119,9 +114,10 @@ For a new campaign it walks you through, step by step:
    switched off, they are created that way: the campaign exists and your funnel
    can be built against it, but no discount runs until you ask for the offers
    to be switched on. Creating an offer is not the same as switching it on.
-6. **Verification**: reads everything back from your store and prices test
-   carts to the cent, including each tier, a cart with mixed variants, the exit
-   voucher and shipping.
+6. **Verification** checks the saved settings and compares test cart totals
+   with the plan, allowing one cent per unit for rounding. A paused gift
+   offer can leave the shopper paying the package price. Wait until the
+   offer is active and the gift costs zero in each currency before adding it.
 7. **Hand-off**: tells you where the campaign key is saved, lists the package
    IDs and offer codes your funnel needs (short codes such as `ALWAYSNEAR10`:
    the product's distinctive name plus the discount), and lists the dashboard steps left to
@@ -146,10 +142,12 @@ that deal is one offer at 33.33% off every unit once the cart has 3. At 3 units
 of 49.95 the payable is 99.90 (pay for two). That match holds for this price
 with no rounding; other prices can land a few cents off, and rounding to .95
 would make it 101.85. A fourth unit still gets 33.33%
-off, which is more discount than a repeating BOGO. A gift with purchase is a
-separate gift package with a 100% offer that applies whenever that package is
-in the cart, not when the hero quantity or spend is met. The assistant will
-say so before you approve.
+off, which is more discount than a repeating BOGO.
+
+A gift has its own package price. When active, the 100% offer applies even
+if the gift is the only item in the cart. Your page controls eligibility.
+Wait for a verified zero price in every target currency before offering it
+for free.
 
 > [!NOTE]
 > Combining Buy 1 at 50% with buy 2 get 1 free on the same products does not

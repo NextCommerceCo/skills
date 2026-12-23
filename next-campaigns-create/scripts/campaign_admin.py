@@ -1913,17 +1913,13 @@ def recommend(discovery: dict, a: argparse.Namespace) -> dict:
         if rounding:
             rationale.append("The gift offer omits price_rounding even though --rounding was set: "
                              "100% with charm rounding would land at the charm cents, not free.")
-        if gift_mode == "auto":
-            handoff.append(
-                "Give the page builder the gift package IDs. In the checkout markup, add "
-                "each gift package as a bundle item with \"noSlot\": true so the SDK silently adds it. "
-                "This skill does not write funnel markup. The engine will not remove the gift if the "
-                "shopper no longer qualifies; qualification is only that the gift is in the cart.")
-        else:
-            handoff.append(
-                "Gift selection is funnel work: show the gift package as a visible choice (not a silent "
-                "noSlot add). This skill does not write funnel markup. The 100% offer fires whenever "
-                "the gift package is in the cart, whether or not the hero is present.")
+        selection = ('add each gift as a bundle item with "noSlot": true' if gift_mode == "auto"
+                     else "show the gift as a visible choice")
+        handoff.append(
+            "Give the page builder the gift package IDs. Keep gifts out of the cart and promotional "
+            "copy until the 100% offer is active and the gift line is verified at zero in each currency. "
+            f"Then {selection}. The page must manage eligibility and removal. The active offer "
+            "discounts the gift even if the hero product is absent.")
         handoff.append(
             "Campaigns App cannot key a gift on hero quantity or spend, cannot auto-add or auto-remove "
             "it from the offer engine, and cannot discount a different product than the one that "
