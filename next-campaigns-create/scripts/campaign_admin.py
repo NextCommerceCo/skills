@@ -4505,7 +4505,9 @@ def normalize_snapshot(snap: dict, currency: str, man=None, plan=None, renamed=N
                      else _bare_package_name(x.get("name"), _created_variant_suffix(x, plan_p), plan_p,
                                              (e or {}).get("name"))),
             "price": _money_or_none(_price_in(x, currency)),
-            "price_recurring": _money_or_none(recurring),
+            # A cleared schedule can leave a stale price behind. Keep it out of
+            # the plan and diff. Verification still checks the raw store value.
+            "price_recurring": _money_or_none(recurring) if terms is not None else None,
             "interval": interval,
             "interval_count": count,
             "image": x.get("image") or None,
@@ -4611,10 +4613,13 @@ def plan_from_live(snap: dict, slug: str, *, convert_scope=()) -> tuple:
         entry = {"key": key, "role": derive_role(p["id"], norm["offers"]), "name": p["name"],
                  "variant_title": variant_names.get(p["id"]), "product_id": p["product_id"],
                  "product_variant_ids": [vid], "price": p["price"]}
-        if p["price_recurring"]:
-            entry["price_recurring"] = p["price_recurring"]
-            entry["interval"] = p["interval"] or "month"
-            entry["interval_count"] = 1 if p["interval_count"] is None else p["interval_count"]
+        if terms is not None:
+            if p["price_recurring"] is None:
+                blockers.append(f"package {p['id']} has a subscription schedule but no readable recurring "
+                                f"price in {currency}. Check the package in the dashboard before adopting.")
+            else:
+                entry["price_recurring"] = p["price_recurring"]
+                entry["interval"], entry["interval_count"] = terms
         entry.update(live_fixed(p))
         packages.append(entry)
 

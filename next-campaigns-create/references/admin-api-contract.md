@@ -680,7 +680,7 @@ write-capable store to settle.
 |---|---|
 | the PATCH body shapes | campaign: changed fields plus the explicit clearing values above. Package: `name`, `prices: [{currency, price, price_recurring}]`, `interval`, `interval_count`. Shipping: `prices` only. Offer: changed `name`, `offer_type`, `code`, `available`, the whole `condition` when it changes, and the changed benefit fields |
 | that `prices` merges per currency | the spec's wording ("currencies not included are left unchanged") and the platform source (an upsert per currency named) are what the engine and the fake both implement, so a price op is assumed to leave the other currencies alone rather than delete them. A store that replaced the whole list instead would drop them, which is why `diff` warns on every price op that leaves a currency out |
-| clearing a recurring price | the update path drops a subscription by sending `price_recurring: null`, `interval: null` and `interval_count: null`. The platform source writes a recurring price only from a non-null `price_recurring`, so on a live store the stored recurring price may stay while the package stops being recurring, and `verify`'s `not_recurring` row would then fail. The offline fake writes the null, so its tests do not show this. Predates 1.3.0 and is unverified. The additional-currency rows send no `price_recurring` at all, which leaves that currency's recurring price as it is under either reading |
+| clearing a recurring price | The update sends `null` for the recurring price, interval and count. The platform may retain the old price after clearing the schedule. In that case, `adopt` and `diff` keep the purchase one-time while `verify` flags the leftover price. Offline tests cover that response. Live clearing remains unverified. Additional-currency rows omit `price_recurring`, leaving those recurring prices unchanged. |
 | the create path's `prices[]` PATCH and the Cart API's `currency` | `apply`'s PATCH after each create, `verify`'s `currency` on `carts/calculate` and its `GET /api/v1/campaigns/?currency=` read (`ref_id` and `price` per package and shipping method, and the answer's `currency`) are implemented from the platform source and proven against the offline fake only; no multi-currency campaign has been created by this engine on a live store |
 | the accepted clearing values | `[]` for the three campaign code lists, `null` for `additional_currencies`, `statement_descriptor` and `paypal_account_id`. A store that rejects one of them fails that op with the store's own message, and `update --settle` closes the run |
 | an offer POST with `available: false` on the update path | `apply` and `edit` read a switched-off offer back after its POST and patch it off if the store ignored the field; `update` has no such read-back, so `verify`'s `available` row is what catches a store on a build older than the 2026-10-14 platform release |
@@ -1065,8 +1065,10 @@ Rules, because the hash moves if any of them change:
   on adopt, a difference in a diff.
 - `""` and `null` collapse for `statement_descriptor`, `interval` and
   `price_rounding`; `additional_currencies` `null` becomes `[]`.
-- For subscriptions, a missing or null `interval_count` means 1 in adoption,
-  verification and change comparisons. One-time packages have no schedule.
+- The live `interval` determines whether the package has a subscription schedule.
+  A missing or null `interval_count` on a subscription means 1. If its recurring
+  price in the campaign currency is missing or unreadable, adoption stops before
+  writing a manifest.
 - Code lists, `package_ids` and the sections themselves are sorted, so the hash
   does not move with the order the store happens to list things in.
 - A package `name` is stripped to its bare form before comparison: the plan's own

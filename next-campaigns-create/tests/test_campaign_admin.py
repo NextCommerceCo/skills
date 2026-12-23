@@ -5523,6 +5523,32 @@ class AdoptFromLive(unittest.TestCase):
         for f in ("price_recurring", "interval", "interval_count"):
             self.assertNotIn(f, bump)
 
+    def test_a_cleared_schedule_with_a_stale_price_stays_one_time(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        hero.update(is_recurring=False, interval="", interval_count=None)
+        self.assertEqual(self.adopt(cid), 0, self.out())
+        plan = self.plan()
+        for field in ("price_recurring", "interval", "interval_count"):
+            self.assertNotIn(field, plan["packages"][0])
+        manifest = self.dir / "run-manifest.json"
+        candidate = self.dir / "campaign-plan.next.json"
+        ca.atomic_write_json(candidate, plan)
+        self.assertEqual(self._run(["diff", "--plan", str(candidate), "--manifest", str(manifest)]),
+                         0, self.out())
+        self.assertIn("no changes", self.out())
+        # The stale price is still a verification finding on the raw store response.
+        man = ca.Manifest.load(manifest)
+        report, _ = verify_live(self.t, self.state, man, plan, man.data["plan_sha256"])
+        rows = {r["check"]: r["result"] for r in report["admin_checks"]}
+        self.assertEqual(rows["package pkg-801 not_recurring"], "FAIL")
+
+    def test_missing_recurring_price_blocks_adopt(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        hero["prices"][0]["price_recurring"] = None
+        self.assertBlocked(cid, needle="no readable recurring price")
+
     def test_adopt_then_verify_defaults_a_missing_subscription_count_to_one(self):
         cid = seed_live_campaign(self.state, recurring=True)
         hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
