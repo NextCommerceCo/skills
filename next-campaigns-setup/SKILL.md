@@ -135,11 +135,12 @@ For `custom_required`, record the requested endpoint or notes for the developer 
 
 ## Check the preview path
 
-Leave the preview path pending until you check the build. A campaign slug alone can point to a directory with no index page.
+Leave the preview path pending until you check the build. Share `/<slug>/` only if the intended page builds there.
 
-1. For Page Kit, use the requested page or read the campaign’s `entry_url` in `_data/campaigns.json`. Both `presell` and `presell.html` select `src/<slug>/presell.html`. If the entry is blank, look for an index page.
+1. Use the requested page or read the campaign’s `entry_url` in `_data/campaigns.json`. Split at the first `?` and keep the query for the preview. For the source match, trim whitespace, surrounding slashes and a trailing `.html` (case-insensitive). Keep nested folders. An empty path selects `index.html`.
 2. Run `npm run --silent build -- --json` after the last change. In the [build report](https://developers.nextcommerce.com/docs/campaigns/page-kit#json-build-output---json), match `pages[]` by `campaignSlug` and `inputFile`. Verify `status: "built"` and check that `outputFile` exists.
-3. Use the page’s `url`, which accounts for custom permalinks. Share `/<slug>/` only if the intended page builds there. Give a full link only after confirming the running server’s address and that the path serves the intended page.
+3. Check every built row across all campaigns. If another input writes the same `outputFile`, report both inputs and leave the preview pending. Only the later writer gets the `DUPLICATE_OUTPUT` warning.
+4. Carry the intended preview parameters onto the matched page’s `url`. For example, `/presell.html?tier=3` selects `src/<slug>/presell.html`. If it builds at `/sale/`, check `/sale/?tier=3`. Page Kit’s local dev link adds `&debugger=true` to that query. Share a full link only after confirming the server address and that the link shows the intended page and offer.
 
 If the build fails or the page is missing or ambiguous, report the gap and leave the preview pending.
 
