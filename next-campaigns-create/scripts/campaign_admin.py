@@ -2943,6 +2943,22 @@ def _created(client: Client, method: str, path: str, body: dict, what: str) -> d
     return resp
 
 
+def _created_variant_suffix(live: dict, plan_p=None) -> str:
+    """Create removes one leading parent title from the variant before appending it."""
+    variant = live.get("product_variant_name") or (plan_p or {}).get("variant_title")
+    parent = live.get("product_name")
+    if not isinstance(variant, str) or variant == parent:
+        return ""
+    return variant.removeprefix(f"{parent} - ") if parent else variant
+
+
+def _live_package_name_ok(live: dict, p: dict) -> bool:
+    """A name is stored literally on rename. Create can append the variant."""
+    name = p["name"]
+    suffix = _created_variant_suffix(live, p)
+    return live.get("name") == name or bool(suffix and live.get("name") == f"{name} - {suffix}")
+
+
 def find_pending_candidates(client: Client, man: Manifest, plan: dict, section: str, key: str,
                             items=None) -> list:
     """The live objects that could be the one `key` names, by identity only. Read-only:
@@ -2960,9 +2976,15 @@ def find_pending_candidates(client: Client, man: Manifest, plan: dict, section: 
         vid = p["product_variant_ids"][0] if p.get("product_variant_ids") else None
         # One variant can hold several packages, so the terms are part of the identity:
         # without them a lost one-time create could claim the variant's subscription.
-        return [x for x in items if x.get("product_variant_id") == vid
-                and live_terms(x) == plan_terms(p)
-                and str(x.get("name", "")).startswith(p["name"])]
+        same_terms = [x for x in items if x.get("product_variant_id") == vid
+                      and live_terms(x) == plan_terms(p)]
+        matches = [x for x in same_terms if _live_package_name_ok(x, p)]
+        if same_terms and not matches:
+            # An empty result would let resume send the POST again.
+            raise CampaignAdminError(
+                f"pending package {key}: variant {vid} already has a package on these terms "
+                "with a different name. Check the campaign before resuming.")
+        return matches
     if section == "shipping_methods":
         s = next((x for x in plan.get("shipping_methods") or [] if ship_key(x) == key), None)
         if s is None:
@@ -3631,22 +3653,6 @@ def _paused_rows_problem(plan: dict):
             "run `reland --plan <file>` (or recommend --offers-available false) and approve the new hash")
 
 
-def _live_package_name_ok(live_name, p: dict) -> bool:
-    """Whether the live package name is this plan entry's name. Package create
-    appends " - {variant}" to the name it is sent, so the plan holds the bare name
-    and both forms read back as a match. The plan's own `variant_title` is checked
-    first; the prefix form covers a store whose suffix the plan does not record."""
-    name = p.get("name") or ""
-    if live_name == name:
-        return True
-    if not isinstance(live_name, str) or not name:
-        return False
-    variant = p.get("variant_title")
-    if variant is not None and live_name == f"{name} - {variant}":
-        return True
-    return live_name.startswith(name + " - ")
-
-
 def _free_shipping_offers(plan: dict) -> list:
     """Automatic 100% shipping offers as (key, threshold, scope_keys); `any` is a
     threshold of 1. Vouchers are skipped: no cart case enters a shipping code.
@@ -3965,19 +3971,20 @@ def verify(client: Client, cart: Client, man: Manifest, plan: dict, plan_sha: st
         price = next((x.get("price") for x in live_prices if x.get("currency") == c["currency"]), None)
         check(f"package {e['key']} price", _num(price) == D(p["price"]), f"{price} vs {p['price']}")
         currency_rows("packages", "package", e["key"], p, live_p)
-        check(f"package {e['key']} name", _live_package_name_ok(live_p.get("name"), p),
+        check(f"package {e['key']} name", _live_package_name_ok(live_p, p),
               f"{live_p.get('name')} vs {p['name']}")
         check(f"package {e['key']} variant", live_p.get("product_variant_id") == p["product_variant_ids"][0], str(live_p.get("product_variant_id")))
-        if p.get("price_recurring"):
+        terms = plan_terms(p)
+        if terms is not None:
             # Only a subscription package has these, and only the plan can say so:
             # a one-off package reads back interval "" and interval_count null.
             recurring = next((x.get("price_recurring") for x in live_prices if x.get("currency") == c["currency"]), None)
             check(f"package {e['key']} price_recurring", _num(recurring) == D(p["price_recurring"]),
                   f"{recurring} vs {p['price_recurring']}")
-            check(f"package {e['key']} interval", (live_p.get("interval") or None) == p.get("interval", "month"),
-                  f"{live_p.get('interval')} vs {p.get('interval', 'month')}")
-            check(f"package {e['key']} interval_count", live_p.get("interval_count") == p.get("interval_count", 1),
-                  f"{live_p.get('interval_count')} vs {p.get('interval_count', 1)}")
+            interval, count = terms
+            live_interval, live_count = live_terms(live_p) or (None, None)
+            check(f"package {e['key']} interval", live_interval == interval, f"{live_interval} vs {interval}")
+            check(f"package {e['key']} interval_count", live_count == count, f"{live_count} vs {count}")
         else:
             # The other half of the same claim: a plan that prices a package once
             # asserts the package is NOT recurring. Without this row a monthly charge
@@ -4493,7 +4500,7 @@ def normalize_snapshot(snap: dict, currency: str, man=None, plan=None, renamed=N
         out["packages"].append(dict({
             "id": x.get("id"), "product_id": x.get("product_id"), "product_variant_id": vid,
             "name": (x.get("name") if x.get("name") is not None and x.get("name") == (renamed or {}).get(x.get("id"))
-                     else _bare_package_name(x.get("name"), x.get("product_variant_name"), plan_p,
+                     else _bare_package_name(x.get("name"), _created_variant_suffix(x, plan_p), plan_p,
                                              (e or {}).get("name"))),
             "price": _money_or_none(_price_in(x, currency)),
             "price_recurring": _money_or_none(recurring),
@@ -5324,13 +5331,17 @@ def diff_change_set(base: dict, cand: dict, man, snap: dict, *, delete_changed=(
         merged_packages.append(with_prices(_apply_package_n(p, merged_n), merged_fix))
         if changed:
             pkg_patches.append((key, changed, merged_n))
-        if ("name" in changed and raw_by_id[lp["id"]].get("name") != ln["name"]
-                and not _names_variant(merged_n["name"], raw_by_id[lp["id"]].get("product_variant_name")
-                                       or p.get("variant_title"))):
-            warnings.append(
-                f"package {key}: the store saves a renamed package exactly as sent and does not append the "
-                f"variant again, so {raw_by_id[lp['id']].get('name')!r} becomes {merged_n['name']!r}. Put the "
-                "variant in the new name if shoppers should still see it.")
+        if "name" in changed:
+            raw = raw_by_id[lp["id"]]
+            old_name = raw.get("name")
+            variant = raw.get("product_variant_name") or p.get("variant_title")
+            # Create can append the variant, or a prior rename can include it literally.
+            had_variant = old_name != ln["name"] or _names_variant(old_name or "", variant)
+            if had_variant and not _names_variant(merged_n["name"], variant):
+                warnings.append(
+                    f"package {key}: the store saves a renamed package exactly as sent and does not append the "
+                    f"variant again, so {old_name!r} becomes {merged_n['name']!r}. Put the "
+                    "variant in the new name if shoppers should still see it.")
         # Images are diffed by intent: the candidate's src against the src this run
         # recorded, never against the server-built thumbnail the store reads back.
         if src and src != was_src:

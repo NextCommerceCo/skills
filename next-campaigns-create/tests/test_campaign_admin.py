@@ -5523,6 +5523,19 @@ class AdoptFromLive(unittest.TestCase):
         for f in ("price_recurring", "interval", "interval_count"):
             self.assertNotIn(f, bump)
 
+    def test_adopt_then_verify_defaults_a_missing_subscription_count_to_one(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        del hero["interval_count"]
+        self.assertEqual(self.adopt(cid), 0, self.out())
+        plan = self.plan()
+        self.assertEqual(plan["packages"][0]["interval_count"], 1)
+        man = ca.Manifest.load(self.dir / "run-manifest.json")
+        report, _ = verify_live(self.t, self.state, man, plan, man.data["plan_sha256"])
+        rows = {r["check"]: r["result"] for r in report["admin_checks"]}
+        self.assertEqual(rows["package pkg-801 interval_count"], "PASS")
+        self.assertEqual(report["result"], "PASS")
+
     def test_the_manifest_records_identity_and_an_adopted_origin(self):
         cid = seed_live_campaign(self.state)
         self.assertEqual(self.adopt(cid), 0, self.out())
@@ -5571,7 +5584,8 @@ class AdoptFromLive(unittest.TestCase):
         hero = plan["packages"][0]
         self.assertEqual((hero["name"], hero["variant_title"]), ("Photo Bracelet", "v801"))
         # and the stripped name still reads back as a match against the live one
-        self.assertTrue(ca._live_package_name_ok("Photo Bracelet - v801", hero))
+        self.assertTrue(ca._live_package_name_ok({"name": "Photo Bracelet - v801"}, hero))
+        self.assertFalse(ca._live_package_name_ok({"name": "Photo Bracelet - Other"}, hero))
         # a renamed package has no suffix, so there is nothing to strip
         self.state["packages"][cid][sorted(self.state["packages"][cid])[0]]["name"] = "Bare Name"
         self.dir = Path(self.tmp.name) / "run2"
@@ -6508,6 +6522,50 @@ class PurchaseTerms(_UpdatableRun):
         self.assertEqual(self.state["packages"][self.cid][self.ids("packages")["m1"]]["interval"], "month")
         self.assertEqual(len(self.state["packages"][self.cid]), 3)
 
+    def test_reconcile_never_claims_a_package_by_name_prefix(self):
+        plan = self.with_subs(self.sub("monthly", name="Serum", variant_title="Serum - Citrus"))
+        man = ca.Manifest.load(self.manifest_path)
+        man.mark("packages", "monthly", status="pending")
+        before = self.manifest_path.read_bytes()
+        live = {"id": 900, "product_variant_id": 801, "product_name": "Serum",
+                "product_variant_name": "Serum - Citrus", "interval": "month", "interval_count": 1}
+        self.state["packages"][self.cid][900] = live
+        for name in ("Serum XL - Citrus", "Serum - Lime", "Serum - Citrus - Extra"):
+            with self.subTest(name=name):
+                live["name"] = name
+                t = DynamicTransport(self.disc, self.state)
+                with self.assertRaisesRegex(ca.CampaignAdminError, "pending package monthly"):
+                    ca.reconcile(make_client(t), ca.Manifest.load(self.manifest_path), plan)
+                self.assertEqual(self.manifest_path.read_bytes(), before)
+                self.assertTrue(all(method == "GET" for method, *_ in t.calls))
+
+    def test_pending_create_accepts_exact_and_expected_variant_names(self):
+        plan = self.with_subs(self.sub("monthly", name="Starter", variant_title="Citrus"))
+        man = ca.Manifest.load(self.manifest_path)
+        for name, metadata in [
+            ("Starter", {}),
+            ("Starter - Citrus", {}),
+            ("Starter - Citrus - Large", {"product_name": "Serum",
+                                          "product_variant_name": "Serum - Citrus - Large"}),
+        ]:
+            with self.subTest(name=name):
+                live = dict(metadata, name=name, product_variant_id=801, interval="month", interval_count=1)
+                self.assertEqual(ca.find_pending_candidates(None, man, plan, "packages", "monthly",
+                                                            items=[live]), [live])
+
+    def test_resume_strips_the_parent_title_once_for_a_lost_package_create(self):
+        plan = self.with_subs(self.sub("monthly", name="Starter", variant_title="Serum - Citrus - Large"))
+        self.assertEqual(self.diff(plan), 0, self.out())
+        t = DynamicTransport(self.disc, self.state)
+        t.lose.add(("POST", f"/api/admin/campaigns/{self.cid}/packages/"))
+        self.assertNotEqual(self.update(transport=t), 0)
+        live = next(p for p in self.state["packages"][self.cid].values() if p["interval"] == "month")
+        live.update(product_name="Serum", product_variant_name="Serum - Citrus - Large",
+                    name="Starter - Citrus - Large")
+        self.assertEqual(self.update("--resume"), 0, self.out())
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.ids("packages")["monthly"], live["id"])
+
     def test_half_a_schedule_change_sends_the_pair_and_a_swap_is_refused(self):
         self.assertEqual(self.diff(self.with_subs(self.sub("m1"), self.sub("m2", count=2))), 0, self.out())
         self.assertEqual(self.update(), 0, self.out())
@@ -6548,6 +6606,26 @@ class PurchaseTerms(_UpdatableRun):
         self.assertEqual(self.diff(cand), 0, self.out())
         self.assertIn("'Photo Bracelet - v801' becomes 'Renamed hero'", self.out())
         cand["packages"][0]["name"] = "Renamed hero - v801"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.change_set()["warnings"], [])
+
+    def test_a_second_rename_warns_only_if_it_drops_the_variant(self):
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XL - v801"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.update(), 0, self.out())
+
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XXL (V801)"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.change_set()["warnings"], [])
+        cand["packages"][0]["name"] = "Bracelet XXL"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertIn("'Bracelet XL - v801' becomes 'Bracelet XXL'", self.out())
+        self.assertEqual(self.update(), 0, self.out())
+
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XXL gift"
         self.assertEqual(self.diff(cand), 0, self.out())
         self.assertEqual(self.change_set()["warnings"], [])
 

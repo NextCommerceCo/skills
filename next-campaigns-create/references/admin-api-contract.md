@@ -130,8 +130,9 @@ retrieve.
   currency and every payment method code the campaign enables.
 - Package create returns a one-element list, not an object. Send
   `product_variant_ids` as a list; read back a single `product_variant_id`. Create
-  appends `" - {variant title}"` to the package name for variant packages, so
-  the plan sends the bare product name and records `variant_title` separately. A
+  removes a leading `"{product_name} - "` from `product_variant_name` and appends
+  the remaining variant to the package name with `" - "`. If the two titles are
+  identical, it appends nothing. The plan records `variant_title` separately. A
   name that already ends with the variant is stored with it twice (`Serum -
   Citrus - Citrus`); `plan` and `diff` warn about one. A PATCH stores `name` exactly as
   sent and appends nothing.
@@ -1067,8 +1068,8 @@ Rules, because the hash moves if any of them change:
 - Code lists, `package_ids` and the sections themselves are sorted, so the hash
   does not move with the order the store happens to list things in.
 - A package `name` is stripped to its bare form before comparison: the plan's own
-  name, then the plan's `name - variant_title`, then the live
-  `product_variant_name` suffix, and last the name this run journalled when it is
+  name, then the plan's `name - variant_title`, then the variant suffix from the
+  live product and variant titles, and last the name this run journalled when it is
   the plan's name plus a suffix.
 - Excluded entirely: `api_key`, timestamps, `product_purchase_availability`,
   `product_inventory_availability`, product name and sku, and the `description`
@@ -1085,9 +1086,11 @@ no whitespace. It covers every field above, `image` included, and nothing else.
 `shipping_key`, so `verify` builds its cart cases by lookup rather than parsing
 the display label. Manifest shipping entries are keyed by the shipping key, which
 is the store code for an entry without one, so manifests written before 0.4.0
-still resume, verify and tear down. Resume matches `pending` entries by identity
-(package: variant id + name; shipping: code + price; offer: name) before creating
-anything, so a lost response never duplicates.
+still resume, verify and tear down. Resume matches pending shipping methods by
+code and price, and offers by name. For a package, it checks the variant ID,
+purchase terms and exact name, with or without the expected variant suffix.
+If the variant and terms match but the name differs, resume stops before
+claiming the package or sending another create request.
 
 ## Clone contract and journal
 
