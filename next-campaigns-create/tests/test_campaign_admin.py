@@ -1007,11 +1007,19 @@ def offer_benefit(benefit, previous=None):
     return out
 
 
-def _live_name(state, bare, item):
-    """A package name as the API stores it: the sent name with the variant suffix
-    appended, unless the store is one that leaves it alone."""
-    if not state.get("patch_appends_suffix", True):
-        return bare
+def _package_conflict(state, cid, item):
+    """The platform's duplicate rule: 400 when another package of the campaign holds
+    this variant on the same purchase terms."""
+    def key(x):
+        return x["product_variant_id"], x.get("interval") or None, x.get("interval_count")
+    if any(key(x) == key(item) and x["id"] != item["id"] for x in state["packages"].get(cid, {}).values()):
+        return 400, {"product_variant_ids": [f"Product variant [{item['product_variant_id']}] already exists "
+                                             "in another package."]}
+    return None
+
+
+def _suffixed_name(bare, item):
+    """A package name as create stores it: the sent name with the variant appended."""
     suffix = item.get("product_variant_name") or ("v" + str(item.get("product_variant_id")))
     return f"{bare} - {suffix}"
 
@@ -1123,9 +1131,12 @@ def store_routes(disc, state):
             if kind == "packages":
                 item["product_variant_id"] = body["product_variant_ids"][0]
                 item["product_variant_name"] = "v" + str(item["product_variant_id"])
-                item["name"] = _live_name(state, body["name"], item)  # API appends the variant
+                item["name"] = _suffixed_name(body["name"], item)  # API appends the variant
                 item["prices"] = _package_prices(body)
                 _recurring_fields(item, body)
+                clash = _package_conflict(state, cid, item)
+                if clash:
+                    return clash
                 item["product_purchase_availability"] = "available"
                 # The real PackageCreateSerializer fetches the catalogue product/variant
                 # image and attaches it at create time, so a created package normally
@@ -1172,14 +1183,23 @@ class DynamicTransport(FakeTransport):
 
     def _patch(self, cid, kind, item, body):
         """PATCH semantics per section, as the Admin API documents them: a package
-        merges `prices` per currency and re-suffixes a sent name, a shipping method
+        merges `prices` per currency, stores a sent name as it is and takes the interval
+        pair whole or not at all, a shipping method
         merges prices the same way (and refuses a code another method on the campaign
         uses), an offer's `condition` is replaced wholly and its `benefit` merges
         field by field."""
         if kind == "packages":
-            item["prices"] = _package_prices(body, item.get("prices"), self.state)
+            for f, other in (("interval", "interval_count"), ("interval_count", "interval")):
+                if body.get(f) and not body.get(other):
+                    return 400, {}, json.dumps({other: ["This field is required."]})
+            after = dict(item, prices=_package_prices(body, item.get("prices"), self.state))
+            _recurring_fields(after, body)
+            clash = _package_conflict(self.state, cid, after) if "interval" in body else None
+            if clash:
+                return clash[0], {}, json.dumps(clash[1])
+            item["prices"] = after["prices"]
             if "name" in body:
-                item["name"] = _live_name(self.state, body["name"], item)
+                item["name"] = body["name"]
             for f, v in body.items():
                 if f not in ("prices", "price", "price_recurring", "recalculate_prices",
                              "name", "interval", "interval_count"):
@@ -1349,7 +1369,6 @@ def fresh_state():
     """The fake store's state. Optional keys change how it behaves:
     `catalogue_image` (image a package create inherits), `offer_value_readable`
     (False hides a count offer's threshold on read-back, default True),
-    `patch_appends_suffix` (False leaves a sent package name bare, default True),
     `cascade_on_package_delete` (True lets a package an offer scopes be deleted,
     default False: the live API answers 400), `ignore_create_available` (True
     creates every offer live whatever the POST says, as a store before
@@ -1566,14 +1585,13 @@ class FakeApiContract(unittest.TestCase):
         self.assertIsNone(live["statement_descriptor"])
         self.assertEqual(live["currency"], "USD")  # untouched fields survive the merge
 
-    def test_package_patch_takes_a_prices_list_and_re_suffixes_the_name(self):
+    def test_package_patch_takes_a_prices_list_and_stores_the_name_as_sent(self):
         cid, pids, _, _ = self.seed()
         body = {"name": "Photo Bracelet XL",
                 "prices": [{"currency": "USD", "price": "29.95", "price_recurring": None}]}
         st, resp = self.client.request("PATCH", f"/api/admin/campaigns/{cid}/packages/{pids[0]}/", body)
-        self.assertEqual((st, resp["name"]), (200, "Photo Bracelet XL - v801"))
+        self.assertEqual((st, resp["name"]), (200, "Photo Bracelet XL"))
         self.assertEqual(resp["prices"], [{"currency": "USD", "price": "29.95", "price_recurring": None}])
-        self.state["patch_appends_suffix"] = False
         st, resp = self.client.request("PATCH", f"/api/admin/campaigns/{cid}/packages/{pids[0]}/",
                                        {"name": "Bare"})
         self.assertEqual((st, resp["name"]), (200, "Bare"))
@@ -3802,13 +3820,13 @@ class UpsellPackagesAndVouchers(unittest.TestCase):
         self.assertTrue(any("also applies at checkout" in h and up["code"] in h for h in plan["handoff"]))
 
     def test_upsell_at_other_price_is_refused_with_a_percentage(self):
-        # one package per variant: 39.95 at 50% off lands 19.97; on the 49.95 hero
+        # one one-time package per variant: 39.95 at 50% off lands 19.97; on the 49.95 hero
         # package that is 60.02%, so the nearest whole 60% (19.98) is suggested
         with self.assertRaises(ca.CampaignAdminError) as cm:
             ca.recommend(self.disc, ns(upsell=["23:39.95:50"]))
         msg = str(cm.exception)
         self.assertIn("already package hero-23 at 49.95", msg)
-        self.assertIn("one package per variant", msg)
+        self.assertIn("one one-time package per variant", msg)
         self.assertIn("--upsell 23:49.95:60 (lands at 19.98)", msg)
         plan = ca.recommend(self.disc, ns(upsell=["23:49.95:60"]))
         self.assertEqual(next(l for l in plan["landed_prices"] if l["kind"] == "upsell")["unit_after"], "19.98")
@@ -3851,7 +3869,7 @@ class UpsellPackagesAndVouchers(unittest.TestCase):
         for kw in (dict(bump=["23:49.95"]), dict(bump=["7:9.95", "7:9.95"])):
             with self.assertRaises(ca.CampaignAdminError) as cm:
                 ca.recommend(self.disc, ns(**kw))
-            self.assertIn("one package per variant", str(cm.exception))
+            self.assertIn("one one-time package per variant", str(cm.exception))
 
     def test_hand_edited_duplicate_variant_is_rejected_for_create_only(self):
         plan = ca.recommend(self.disc, ns(upsell=["16:39.95:50"]))
@@ -5415,6 +5433,23 @@ class AdoptFromLive(unittest.TestCase):
         self.state["packages"][cid][twin["id"]] = twin
         self.assertBlocked(cid, needle="are both on product variant 801")
 
+    def test_one_variant_on_different_terms_is_adopted_with_a_key_each(self):
+        cid = seed_live_campaign(self.state)
+        first = self.state["packages"][cid][sorted(self.state["packages"][cid])[0]]
+        ids = {"pkg-801": first["id"]}
+        for interval, count, key in (("week", 2, "pkg-801-2-week"), ("month", 1, "pkg-801-1-month")):
+            self.state["seq"] += 1
+            sub = dict(first, id=self.state["seq"], is_recurring=True, interval=interval, interval_count=count,
+                       prices=[{"currency": "USD", "price": "24.95", "price_recurring": "19.95"}])
+            self.state["packages"][cid][sub["id"]] = sub
+            ids[key] = sub["id"]
+        self.assertEqual(self.adopt(cid), 0, self.out())
+        man = json.loads((self.dir / "run-manifest.json").read_text())
+        got = {e["key"]: e["id"] for e in man["packages"] if e["product_variant_id"] == 801}
+        self.assertEqual(got, ids)
+        self.assertEqual(ca.validate_plan(self.plan()), [])
+        self.assertIn("recurring 19.95 every 2 weeks", self.out())
+
     def test_two_shipping_methods_on_one_code_block(self):
         cid = seed_live_campaign(self.state)
         self.state["seq"] += 1
@@ -5488,6 +5523,45 @@ class AdoptFromLive(unittest.TestCase):
         for f in ("price_recurring", "interval", "interval_count"):
             self.assertNotIn(f, bump)
 
+    def test_a_cleared_schedule_with_a_stale_price_stays_one_time(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        hero.update(is_recurring=False, interval="", interval_count=None)
+        self.assertEqual(self.adopt(cid), 0, self.out())
+        plan = self.plan()
+        for field in ("price_recurring", "interval", "interval_count"):
+            self.assertNotIn(field, plan["packages"][0])
+        manifest = self.dir / "run-manifest.json"
+        candidate = self.dir / "campaign-plan.next.json"
+        ca.atomic_write_json(candidate, plan)
+        self.assertEqual(self._run(["diff", "--plan", str(candidate), "--manifest", str(manifest)]),
+                         0, self.out())
+        self.assertIn("no changes", self.out())
+        # The stale price is still a verification finding on the raw store response.
+        man = ca.Manifest.load(manifest)
+        report, _ = verify_live(self.t, self.state, man, plan, man.data["plan_sha256"])
+        rows = {r["check"]: r["result"] for r in report["admin_checks"]}
+        self.assertEqual(rows["package pkg-801 not_recurring"], "FAIL")
+
+    def test_missing_recurring_price_blocks_adopt(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        hero["prices"][0]["price_recurring"] = None
+        self.assertBlocked(cid, needle="no readable recurring price")
+
+    def test_adopt_then_verify_defaults_a_missing_subscription_count_to_one(self):
+        cid = seed_live_campaign(self.state, recurring=True)
+        hero = next(p for p in self.state["packages"][cid].values() if p["is_recurring"])
+        del hero["interval_count"]
+        self.assertEqual(self.adopt(cid), 0, self.out())
+        plan = self.plan()
+        self.assertEqual(plan["packages"][0]["interval_count"], 1)
+        man = ca.Manifest.load(self.dir / "run-manifest.json")
+        report, _ = verify_live(self.t, self.state, man, plan, man.data["plan_sha256"])
+        rows = {r["check"]: r["result"] for r in report["admin_checks"]}
+        self.assertEqual(rows["package pkg-801 interval_count"], "PASS")
+        self.assertEqual(report["result"], "PASS")
+
     def test_the_manifest_records_identity_and_an_adopted_origin(self):
         cid = seed_live_campaign(self.state)
         self.assertEqual(self.adopt(cid), 0, self.out())
@@ -5536,9 +5610,9 @@ class AdoptFromLive(unittest.TestCase):
         hero = plan["packages"][0]
         self.assertEqual((hero["name"], hero["variant_title"]), ("Photo Bracelet", "v801"))
         # and the stripped name still reads back as a match against the live one
-        self.assertTrue(ca._live_package_name_ok("Photo Bracelet - v801", hero))
-        # a store that leaves the name alone needs no stripping
-        self.state["patch_appends_suffix"] = False
+        self.assertTrue(ca._live_package_name_ok({"name": "Photo Bracelet - v801"}, hero))
+        self.assertFalse(ca._live_package_name_ok({"name": "Photo Bracelet - Other"}, hero))
+        # a renamed package has no suffix, so there is nothing to strip
         self.state["packages"][cid][sorted(self.state["packages"][cid])[0]]["name"] = "Bare Name"
         self.dir = Path(self.tmp.name) / "run2"
         self.assertEqual(self.adopt(cid), 0, self.out())
@@ -6146,6 +6220,15 @@ class DiffMatrix(_AdoptedRun):
 class DiffMatrixRecurring(_AdoptedRun):
     seed_kw = {"recurring": True}
 
+    def test_missing_count_does_not_conflict_with_a_schedule_change(self):
+        hero = self.state["packages"][self.cid][self.ids("packages")["pkg-801"]]
+        del hero["interval_count"]
+        cand = self.cand()
+        cand["packages"][0]["interval_count"] = 2
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.ops(), [("PATCH", "packages", "pkg-801")])
+        self.assertEqual(self.change_set()["ops"][0]["body"], {"interval": "month", "interval_count": 2})
+
     def test_a_price_change_keeps_the_recurring_fields(self):
         cand = self.cand()
         cand["packages"][0]["price"] = "29.95"
@@ -6393,6 +6476,193 @@ class _UpdatableRun(_AdoptedRun):
         cand["offers"][0]["benefit"]["value"] = kw.get("pct", "60.00")
         self.assertEqual(self.diff(cand), 0, self.out())
         return cand
+
+
+class PurchaseTerms(_UpdatableRun):
+    """One variant sold on several purchase terms: a package for each, never two on the
+    same ones. The fake store refuses a duplicate and half an interval, as the API does."""
+
+    def sub(self, key, interval="month", count=1, **kw):
+        return dict({"key": key, "role": "bump", "name": "Photo Bracelet", "variant_title": "v801",
+                     "product_id": 22, "product_variant_ids": [801], "price": "24.95",
+                     "price_recurring": "19.95", "interval": interval, "interval_count": count}, **kw)
+
+    def with_subs(self, *subs):
+        cand = self.cand()
+        cand["packages"].extend(subs)
+        return cand
+
+    def test_the_rule_is_variant_and_terms(self):
+        plan = self.with_subs(self.sub("m1"), self.sub("w4", "week", 4), self.sub("w8", "week", 8))
+        self.assertEqual(ca.validate_plan(plan), [])
+        for twin, label in ((self.sub("twin", price="1.00"), "every month"),
+                            (self.sub("twin", "week", 4), "every 4 weeks"),
+                            (self.sub("twin", price_recurring=None), "one-time")):
+            plan["packages"].append(twin)
+            errs = ca.validate_plan(plan)
+            self.assertEqual(len(errs), 1, errs)
+            self.assertIn(f"both use variant 801 with the same purchase terms ({label})", errs[0])
+            self.assertEqual(ca.validate_plan(plan, for_create=False), [])
+            plan["packages"].pop()
+
+    def test_one_pass_reports_schedule_and_duplicate_errors(self):
+        for bad in ("fortnight", ["month"]):
+            errs = ca.validate_plan(self.with_subs(self.sub("x", bad), self.sub("m1"), self.sub("m2")))
+            self.assertEqual(len(errs), 2, errs)
+            self.assertIn("must be one of", errs[0])
+            self.assertIn("packages m1 and m2", errs[1])
+
+    def test_a_live_schedule_without_a_count_is_every_one(self):
+        self.assertEqual(ca.live_terms({"interval": "month", "interval_count": None}), ("month", 1))
+        self.assertIsNone(ca.live_terms({"interval": "", "interval_count": None}))
+
+    def test_the_fake_store_refuses_duplicates_and_half_a_schedule(self):
+        client = make_client(DynamicTransport(self.disc, self.state))
+        path = f"/api/admin/campaigns/{self.cid}/packages/"
+        body = ca.package_body(self.sub("m1"))
+        self.assertEqual(client.request("POST", path, body)[0], 201)
+        self.assertEqual(client.request("POST", path, body)[0], 400)
+        one = f"{path}{self.ids('packages')['pkg-801']}/"
+        self.assertEqual(client.request("PATCH", one, {"interval_count": 2})[0], 400)
+        self.assertEqual(client.request("PATCH", one, {"interval": "week"})[0], 400)
+
+    def test_default_schedule_is_every_month(self):
+        bare = self.sub("bare")
+        del bare["interval"], bare["interval_count"]
+        errs = ca.validate_plan(self.with_subs(bare, self.sub("m1")))
+        self.assertIn("(every month)", " ".join(errs))
+
+    def test_a_schedule_the_api_does_not_take_is_refused(self):
+        for interval, count in (("fortnight", 1), (None, 1), ("month", "1"), ("month", 0), ("month", None)):
+            self.assertTrue(ca.validate_plan(self.with_subs(self.sub("x", interval, count))), (interval, count))
+
+    def test_subscriptions_are_added_to_a_one_time_variant(self):
+        cand = self.with_subs(self.sub("m1"), self.sub("w2", "week", 2))
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.ops(), [("POST", "packages", "m1"), ("POST", "packages", "w2")])
+        self.assertEqual(self.update(), 0, self.out())
+        live = self.state["packages"][self.cid]
+        self.assertEqual({k: (live[i]["interval"], live[i]["interval_count"]) for k, i in self.ids("packages").items()},
+                         {"pkg-801": ("", None), "pkg-802": ("", None), "m1": ("month", 1), "w2": ("week", 2)})
+        self.assertEqual(self.diff(self.plan_now()), 0, self.out())
+        self.assertIn("no changes", self.out())
+
+    def test_a_lost_create_is_never_matched_to_the_variants_other_terms(self):
+        self.assertEqual(self.diff(self.with_subs(self.sub("m1"))), 0, self.out())
+        t = DynamicTransport(self.disc, self.state)
+        t.lose.add(("POST", f"/api/admin/campaigns/{self.cid}/packages/"))
+        self.assertNotEqual(self.update(transport=t), 0)
+        self.assertEqual(self.update("--resume"), 0, self.out())
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.state["packages"][self.cid][self.ids("packages")["m1"]]["interval"], "month")
+        self.assertEqual(len(self.state["packages"][self.cid]), 3)
+
+    def test_reconcile_never_claims_a_package_by_name_prefix(self):
+        plan = self.with_subs(self.sub("monthly", name="Serum", variant_title="Serum - Citrus"))
+        man = ca.Manifest.load(self.manifest_path)
+        man.mark("packages", "monthly", status="pending")
+        before = self.manifest_path.read_bytes()
+        live = {"id": 900, "product_variant_id": 801, "product_name": "Serum",
+                "product_variant_name": "Serum - Citrus", "interval": "month", "interval_count": 1}
+        self.state["packages"][self.cid][900] = live
+        for name in ("Serum XL - Citrus", "Serum - Lime", "Serum - Citrus - Extra"):
+            with self.subTest(name=name):
+                live["name"] = name
+                t = DynamicTransport(self.disc, self.state)
+                with self.assertRaisesRegex(ca.CampaignAdminError, "pending package monthly"):
+                    ca.reconcile(make_client(t), ca.Manifest.load(self.manifest_path), plan)
+                self.assertEqual(self.manifest_path.read_bytes(), before)
+                self.assertTrue(all(method == "GET" for method, *_ in t.calls))
+
+    def test_pending_create_accepts_exact_and_expected_variant_names(self):
+        plan = self.with_subs(self.sub("monthly", name="Starter", variant_title="Citrus"))
+        man = ca.Manifest.load(self.manifest_path)
+        for name, metadata in [
+            ("Starter", {}),
+            ("Starter - Citrus", {}),
+            ("Starter - Citrus - Large", {"product_name": "Serum",
+                                          "product_variant_name": "Serum - Citrus - Large"}),
+        ]:
+            with self.subTest(name=name):
+                live = dict(metadata, name=name, product_variant_id=801, interval="month", interval_count=1)
+                self.assertEqual(ca.find_pending_candidates(None, man, plan, "packages", "monthly",
+                                                            items=[live]), [live])
+
+    def test_resume_strips_the_parent_title_once_for_a_lost_package_create(self):
+        plan = self.with_subs(self.sub("monthly", name="Starter", variant_title="Serum - Citrus - Large"))
+        self.assertEqual(self.diff(plan), 0, self.out())
+        t = DynamicTransport(self.disc, self.state)
+        t.lose.add(("POST", f"/api/admin/campaigns/{self.cid}/packages/"))
+        self.assertNotEqual(self.update(transport=t), 0)
+        live = next(p for p in self.state["packages"][self.cid].values() if p["interval"] == "month")
+        live.update(product_name="Serum", product_variant_name="Serum - Citrus - Large",
+                    name="Starter - Citrus - Large")
+        self.assertEqual(self.update("--resume"), 0, self.out())
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.ids("packages")["monthly"], live["id"])
+
+    def test_half_a_schedule_change_sends_the_pair_and_a_swap_is_refused(self):
+        self.assertEqual(self.diff(self.with_subs(self.sub("m1"), self.sub("m2", count=2))), 0, self.out())
+        self.assertEqual(self.update(), 0, self.out())
+        cand = self.cand()
+        by_key = {p["key"]: p for p in cand["packages"]}
+        by_key["m1"]["interval_count"], by_key["m2"]["interval_count"] = 2, 1
+        self.assertEqual(self.diff(cand), 1, self.out())
+        self.assertIn("still holds at that point", self.out())
+        by_key["m2"]["interval_count"] = 3
+        by_key["m1"]["interval_count"] = 6
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual([o["body"] for o in self.change_set()["ops"]],
+                         [{"interval": "month", "interval_count": 6}, {"interval": "month", "interval_count": 3}])
+        self.assertEqual(self.update(), 0, self.out())
+
+    def test_a_new_package_named_with_its_variant_is_warned_about(self):
+        for name, warned in (("Photo Bracelet \u2013 V801", True), ("Photo Bracelet (v801)", True),
+                             ("Photo Bracelet", False), ("Photo Braceletv801", False)):
+            new = self.sub("m1", name=name)
+            del new["variant_title"]  # read off the package already on that variant
+            self.assertEqual(self.diff(self.with_subs(new)), 0, self.out())
+            self.assertEqual("variant would show twice" in self.out(), warned, name)
+        self.assertIsNotNone(ca.doubled_variant_warning(
+            {"key": "k", "name": "Serum - Citrus", "variant_title": "Serum - Citrus"}))
+        self.assertIsNotNone(ca.doubled_variant_warning(
+            {"key": "k", "name": "Citrus", "variant_title": "Serum - Citrus"}))
+        self.assertIsNone(ca.doubled_variant_warning({"key": "k", "name": "Serum", "variant_title": "Serum"}))
+
+    def test_a_short_variant_is_matched_as_a_word(self):
+        self.assertFalse(ca._names_variant("Summer Tee", "M"))
+        self.assertTrue(ca._names_variant("Summer Tee (M)", "M"))
+        self.assertFalse(ca._names_variant("None Such", None))
+        self.assertFalse(ca._names_variant("Summer Tee", ""))
+
+    def test_a_rename_warns_that_the_variant_is_not_appended_again(self):
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Renamed hero"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertIn("'Photo Bracelet - v801' becomes 'Renamed hero'", self.out())
+        cand["packages"][0]["name"] = "Renamed hero - v801"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.change_set()["warnings"], [])
+
+    def test_a_second_rename_warns_only_if_it_drops_the_variant(self):
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XL - v801"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.update(), 0, self.out())
+
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XXL (V801)"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.change_set()["warnings"], [])
+        cand["packages"][0]["name"] = "Bracelet XXL"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertIn("'Bracelet XL - v801' becomes 'Bracelet XXL'", self.out())
+        self.assertEqual(self.update(), 0, self.out())
+
+        cand = self.cand()
+        cand["packages"][0]["name"] = "Bracelet XXL gift"
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.change_set()["warnings"], [])
 
 
 class UpdateGate(_UpdatableRun):
@@ -7160,7 +7430,7 @@ class UpdateResume(_ResumableRun):
         self.assertEqual(self.update("--resume"), 0, self.out())
         self.assertEqual(self.sent(), [], "an op already at its after value is not re-sent")
         self.assertEqual(self.plan_now()["packages"][0]["name"], "Renamed package")
-        self.assertEqual(self.manifest()["packages"][0]["name"], "Renamed package - v801")
+        self.assertEqual(self.manifest()["packages"][0]["name"], "Renamed package")
 
     def test_a_shipping_price_patch_whose_response_was_lost_resumes_through_after(self):
         cand = self.cand()
@@ -8008,11 +8278,25 @@ class ResumeAfterARenameThatLanded(_ResumableRun):
         self.interrupt(stop_after=1)
         self.assertEqual(self.journal(), [(1, "done"), (2, "in_flight")])
         pid = self.ids("packages")["pkg-801"]
-        self.assertEqual(self.state["packages"][self.cid][pid]["name"], "Renamed hero - v801")
+        self.assertEqual(self.state["packages"][self.cid][pid]["name"], "Renamed hero")
         self.assertEqual(self.update("--resume"), 0, self.out())
         self.assertNotIn("active_update", self.manifest())
         self.assertEqual(self.plan_now()["packages"][0]["name"], "Renamed hero")
         self.assertEqual(self.plan_now()["offers"][0]["benefit"]["value"], "60.00")
+
+    def test_a_rename_that_keeps_the_variant_resumes_and_settles(self):
+        for name in ("Renamed hero - v801", "Photo Bracelet - v801 XL", "Photo Bracelet - v801"):
+            for lose, finish in (((), "--resume"), ((1,), "--resume"), ((), "--settle"), ((1,), "--settle")):
+                with self.subTest(name=name, lose=lose, finish=finish):
+                    self.tearDown()
+                    self.setUp()
+                    cand = self.cand()
+                    cand["packages"][0]["name"] = name
+                    cand["offers"][0]["benefit"]["value"] = "60.00"
+                    self.assertEqual(self.diff(cand), 0, self.out())
+                    self.interrupt(**({"lose": list(lose)} if lose else {"stop_after": 1}))
+                    self.assertEqual(self.update(finish), 0, self.out())
+                    self.assertEqual(self.plan_now()["packages"][0]["name"], name)
 
     def test_settle_carries_the_rename_that_landed_into_the_plan(self):
         self.rename_then_a_later_op()
@@ -8165,7 +8449,7 @@ class MultiCurrencyPriceWarning(_AdoptedRun):
 
     def test_a_change_that_is_not_a_price_warns_about_nothing(self):
         cand = self.cand()
-        cand["packages"][0]["name"] = "Renamed hero"
+        cand["offers"][0]["name"] = "Renamed offer"
         self.assertEqual(self.diff(cand), 0, self.out())
         self.assertEqual(self.change_set()["warnings"], [])
 

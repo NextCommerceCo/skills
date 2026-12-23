@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-create
-version: 1.3.5
+version: 1.3.6
 description: |
   Create, edit, adopt/update, or clone a Campaigns App campaign over the NEXT
   Admin API behind approval gates: packages, shipping, tiers, BOGO,
@@ -179,9 +179,15 @@ Reuse a key that already has the required permissions. See
 
 ## Platform uniqueness rules
 
-A campaign takes **one package per variant** and **one campaign shipping
-method per store code**; a different price is an offer or voucher
-(`references/offer-doctrine.md`, Naming and scoping). The engine applies both rules in
+A campaign takes **one package per variant and purchase terms** and **one
+campaign shipping method per store code**. Purchase terms are one-time, or a
+subscription's `interval` and `interval_count`, so one variant may have a
+one-time package, one every 2 weeks and one every month side by side. Two
+one-time packages, or two on the same schedule, are refused whatever their
+prices: a different price is an offer or voucher
+(`references/offer-doctrine.md`, Naming and scoping). `recommend` builds one-time
+packages only; add subscription packages to the plan by hand, or with `diff` and
+`update` on an adopted campaign (`references/update-path.md`, U3). The engine applies both rules in
 `recommend`, `plan` and `apply` on every store, so a plan that breaks them fails
 before any request. `verify` and `teardown` do not apply them, so a run created
 before the rules can still be read back, priced and removed.
@@ -199,7 +205,7 @@ confirmation that covers it:
 | # | Mutation | Covered by |
 |---|---|---|
 | 1 | `POST /api/admin/campaigns/` (create the campaign) | Phase 4 plan review + `apply --yes --plan-sha256` |
-| 2 | `POST /api/admin/campaigns/{id}/packages/` (one per variant) | same |
+| 2 | `POST /api/admin/campaigns/{id}/packages/` (one per variant and purchase terms) | same |
 | 3 | `PUT /api/admin/campaigns/{id}/packages/{id}/image/` (only when the plan sets an override, only on a package the manifest owns) | same; on a campaign that already exists it is a PUT op in the change set, under the same gate as rows 13 to 22 |
 | 4 | `POST /api/admin/campaigns/{id}/shipping-methods/` | same |
 | 5 | `POST /api/admin/campaigns/{id}/offers/` (tiers and vouchers, with `available` on the body when the plan sets it). For an offer created with `available: false`, one GET proves it is off, and `PATCH .../offers/{id}/` `{"available": false}` follows only if the store ignored the field | same |
@@ -735,7 +741,7 @@ Quantity tiers plus a gift is allowed (different package keys).
   - Pass every variant of an upsell product as its own `--upsell`, all at the
     same percentage. `recommend` puts them in **one** voucher scoped to all of
     those variant packages. Never split them into one offer per variant.
-  - One package per variant. When the upsell is the hero product (or a bump),
+  - One one-time package per variant. When the upsell is the hero product (or a bump),
     pass that variant id at the price its package already has, and set the
     upsell price with the voucher percentage. `recommend` reuses the existing
     package. A different price for an already packaged variant is refused, and
@@ -744,12 +750,12 @@ Quantity tiers plus a gift is allowed (different package keys).
     there, stacking on the tier; the plan's handoff says so, and the funnel must
     never show that code on the checkout page.
   - A bump must be a variant no other package uses. A bump on a hero variant is
-    refused: it would need a second package for that variant, and a bump line
+    refused: it would need a second one-time package for that variant, and a bump line
     on the hero package would count toward the hero quantity tiers. With
     `--hero-variants`, only the named variants are hero variants, so a bump on
     a left-out one-time variant of the hero product is accepted.
-  - Never hand-author a second package for a variant already packaged, and
-    never rename or split offers to get past a duplicate offer name or code
+  - Never hand-author a second package for a variant on purchase terms it
+    already has, and never rename or split offers to get past a duplicate offer name or code
     error. That error means the specs belong in one group.
 - **Post-purchase packages**: a product sold on an upsell page at its full
   price, with no voucher, is `--post-purchase <variant_id>:<price>`, repeatable.
@@ -759,7 +765,7 @@ Quantity tiers plus a gift is allowed (different package keys).
   checkout line, and the plan would label it "Checkout bump". `--upsell` takes
   a 1 to 99% voucher, so `--upsell <v>:<price>:0` is refused with a pointer
   here. A variant already packaged at that price is reused; at another price
-  it is refused (one package per variant), and so is a package an upsell
+  it is refused (one one-time package per variant), and so is a package an upsell
   voucher discounts, which would carry two prices on the same upsell page.
 - **Standing checkout bump**: ask whether the store requires a bump on every
   campaign, such as a shipping-insurance product. If yes, it goes in as

@@ -69,8 +69,9 @@ a time, with add-ons at checkout and upsells after the order. The anchor price
 is the full price the discounts are taken from, and it isn't always the price
 in your catalogue.
 
-A campaign uses each product variant in one package and each of your store's
-shipping methods once. If you want the same product or the same shipping
+A campaign sells each product variant in one package per way of buying it: one
+for a one-time purchase, and one for each subscription schedule. It uses each of
+your store's shipping methods once. If you want the same product or the same shipping
 method at a different price, that difference comes from a discount, not from a
 second copy. For example, offering your main product again after the order at
 a lower price is done with a discount code on the package you already have.
@@ -230,8 +231,8 @@ Four things to know before you ask:
 > such as two offers with the same name, it stops and tells you what to fix in
 > the dashboard first.
 >
-> The dashboard adds one package per variant and reuses it in every offer, which
-> is the shape the skill expects. An older campaign may sell one variant as
+> A campaign can sell one variant as a one-time purchase and as subscriptions on
+> different schedules, with one package for each. An older campaign may sell one variant as
 > several packages, such as separate 1x, 2x and 3x packages. The skill cannot
 > describe that campaign. Check with whoever built your funnel pages before you
 > remove any of those packages, because a page that points at a removed package

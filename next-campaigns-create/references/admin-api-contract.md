@@ -129,9 +129,13 @@ retrieve.
   created, so pick it together with the gateway group: the group must list the
   currency and every payment method code the campaign enables.
 - Package create returns a one-element list, not an object. Send
-  `product_variant_ids` as a list; read back a single `product_variant_id`. The
-  API appends `" - {variant title}"` to the package name for variant packages, so
-  the plan sends the bare product name and records `variant_title` separately.
+  `product_variant_ids` as a list; read back a single `product_variant_id`. Create
+  removes a leading `"{product_name} - "` from `product_variant_name` and appends
+  the remaining variant to the package name with `" - "`. If the two titles are
+  identical, it appends nothing. The plan records `variant_title` separately. A
+  name that already ends with the variant is stored with it twice (`Serum -
+  Citrus - Citrus`); `plan` and `diff` warn about one. A PATCH stores `name` exactly as
+  sent and appends nothing.
   `price` and `price_recurring` are write-only; read prices from `prices[]`.
 - Package image (optional): a package may carry
   `image: {"src": "https://...", "file_name": "hero"}`. `apply` PUTs it to
@@ -177,8 +181,21 @@ retrieve.
 - Shipping create takes the store `shipping_method` code and a `price` in the
   campaign's default currency; other currencies are filled by forex. See
   "Additional currencies" below.
-- Uniqueness: a campaign takes one package per variant and one campaign shipping
-  method per store code.
+- Uniqueness: a campaign takes one package per variant and purchase terms, and one
+  campaign shipping method per store code.
+  - Purchase terms are one-time, or a subscription's `interval` plus
+    `interval_count`. They are compared as written: every 4 weeks and every 1
+    month are different terms. Price, name and currency do not count.
+  - The Campaigns App answers a duplicate package create with a 400 on
+    `product_variant_ids` (or `product_id`), and an update that sends a variant or
+    an interval with a 400 on that field. An older release may refuse any second
+    package on a variant. Read from the platform source.
+  - The platform's key also holds the package quantity. The Admin API always
+    creates with quantity 1, has no field to set it and never returns it, so
+    quantity is not a way to get a second package past the rule, and the
+    engine does not compare it.
+  - The check covers new writes only. An older campaign may still hold duplicates;
+    `adopt` blocks on them.
   - The skill enforces both itself. `validate_plan` applies them for
     `recommend`, `plan` and `apply`, and skips them for `verify`
     (`for_create=False`) so a run created earlier stays verifiable. Before the
@@ -437,7 +454,8 @@ What the update path (`adopt`, `diff`, `update`) relies on, field by field.
   `recalculate_prices` flag described as "Whether to recalculate prices for
   currencies not included in `prices`, via forex conversion". So a PATCH does
   **not** replace the price list. A changed `name`, `interval` or
-  `interval_count` goes in the same body.
+  `interval_count` goes in the same body. `interval` and `interval_count` are
+  always sent together: the API refuses one without the other.
 - **Each currency is its own field.** `adopt` records every live price in an
   additional currency as the plan's fixed price (`prices.EUR` and so on), since
   the store holds it whether forex or a person set it. `diff` merges each one
@@ -662,9 +680,8 @@ write-capable store to settle.
 |---|---|
 | the PATCH body shapes | campaign: changed fields plus the explicit clearing values above. Package: `name`, `prices: [{currency, price, price_recurring}]`, `interval`, `interval_count`. Shipping: `prices` only. Offer: changed `name`, `offer_type`, `code`, `available`, the whole `condition` when it changes, and the changed benefit fields |
 | that `prices` merges per currency | the spec's wording ("currencies not included are left unchanged") and the platform source (an upsert per currency named) are what the engine and the fake both implement, so a price op is assumed to leave the other currencies alone rather than delete them. A store that replaced the whole list instead would drop them, which is why `diff` warns on every price op that leaves a currency out |
-| clearing a recurring price | the update path drops a subscription by sending `price_recurring: null`, `interval: null` and `interval_count: null`. The platform source writes a recurring price only from a non-null `price_recurring`, so on a live store the stored recurring price may stay while the package stops being recurring, and `verify`'s `not_recurring` row would then fail. The offline fake writes the null, so its tests do not show this. Predates 1.3.0 and is unverified. The additional-currency rows send no `price_recurring` at all, which leaves that currency's recurring price as it is under either reading |
+| clearing a recurring price | The update sends `null` for the recurring price, interval and count. The platform may retain the old price after clearing the schedule. In that case, `adopt` and `diff` keep the purchase one-time while `verify` flags the leftover price. Offline tests cover that response. Live clearing remains unverified. Additional-currency rows omit `price_recurring`, leaving those recurring prices unchanged. |
 | the create path's `prices[]` PATCH and the Cart API's `currency` | `apply`'s PATCH after each create, `verify`'s `currency` on `carts/calculate` and its `GET /api/v1/campaigns/?currency=` read (`ref_id` and `price` per package and shipping method, and the answer's `currency`) are implemented from the platform source and proven against the offline fake only; no multi-currency campaign has been created by this engine on a live store |
-| whether a package PATCH re-appends `" - {variant}"` to `name` | the fake re-appends it, as create does. The normaliser strips the suffix before comparing: the live name equals the plan's, the plan's `name - variant_title`, the live `product_variant_name` suffix, and only last the name this run journalled. A diff is 0 ops whichever the store does. The journalled name comes last because a rename that landed refreshes it to the new live name while the plan still holds the old one, and matching on it first made a resume read its own applied rename back as drift |
 | the accepted clearing values | `[]` for the three campaign code lists, `null` for `additional_currencies`, `statement_descriptor` and `paypal_account_id`. A store that rejects one of them fails that op with the store's own message, and `update --settle` closes the run |
 | an offer POST with `available: false` on the update path | `apply` and `edit` read a switched-off offer back after its POST and patch it off if the store ignored the field; `update` has no such read-back, so `verify`'s `available` row is what catches a store on a build older than the 2026-10-14 platform release |
 | how the cart treats a submitted paused voucher code | never observed. `verify` never sends a switched-off voucher's code to `carts/calculate`, so on a campaign whose vouchers are off it proves the read-back and the automatic offers only |
@@ -704,7 +721,7 @@ teardown later deletes it, as this run's.
 | Tier offers are `offer` type, scoped to hero package ids, never `all_packages` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Upsell/exit offers are `voucher` type (site offers don't fire post-purchase) | [Offer types and where they work](offer-doctrine.md#offer-types-and-where-they-work) |
 | One upsell voucher per product and percentage, scoped to every variant package; key `upsell-{product_id}-{pct}` | [Post-purchase upsells](offer-doctrine.md#post-purchase-upsells) |
-| One package per variant, one shipping method per store code; an upsell reuses its variant's package and the voucher sets its price; a bump must be an unpackaged variant | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
+| One package per variant and purchase terms, one shipping method per store code; an upsell reuses its variant's one-time package and the voucher sets its price; a bump must be an unpackaged variant | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Voucher code `{SHORT NAME}{PCT}`: distinctive words, at most 12 characters, discount rounded down; a clash stops for `--short-name` | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Package names | [Naming and scoping](offer-doctrine.md#naming-and-scoping) |
 | Campaign name = hero product; gateway group must carry the currency and every additional currency | [Campaign settings](offer-doctrine.md#campaign-settings) |
@@ -899,7 +916,12 @@ written by `adopt` and can be set by hand; `recommend` does not emit it.
 `offers[].available` is a boolean that defaults to true and is sent on create and
 update when present; `false` creates the offer switched off, or retires an
 existing one without deleting it. The recurring trio on a
-package is set or absent as one thing.
+package is set or absent as one thing, and `price_recurring` is what makes the
+package a subscription: without it `interval` and `interval_count` are ignored.
+`interval` is `day`, `week`, `month` (the default) or `year`; `interval_count` is
+a whole number, 1 by default. `adopt` keys a package `pkg-{variant_id}`; a
+subscription that shares its variant with another package gets its schedule too,
+`pkg-{variant_id}-{interval_count}-{interval}`.
 
 ### run-manifest.json
 
@@ -1043,11 +1065,16 @@ Rules, because the hash moves if any of them change:
   on adopt, a difference in a diff.
 - `""` and `null` collapse for `statement_descriptor`, `interval` and
   `price_rounding`; `additional_currencies` `null` becomes `[]`.
+- The live `interval` determines whether the package has a subscription schedule.
+  A missing or null `interval_count` on a subscription means 1. If its recurring
+  price in the campaign currency is missing or unreadable, adoption stops before
+  writing a manifest.
 - Code lists, `package_ids` and the sections themselves are sorted, so the hash
   does not move with the order the store happens to list things in.
-- A package `name` is stripped to its bare form before comparison, by the name
-  this run journalled, then the plan's `name - variant_title`, then the live
-  `product_variant_name` suffix.
+- A package `name` is stripped to its bare form before comparison: the plan's own
+  name, then the plan's `name - variant_title`, then the variant suffix from the
+  live product and variant titles, and last the name this run journalled when it is
+  the plan's name plus a suffix.
 - Excluded entirely: `api_key`, timestamps, `product_purchase_availability`,
   `product_inventory_availability`, product name and sku, and the `description`
   fields on a condition or benefit.
@@ -1063,9 +1090,11 @@ no whitespace. It covers every field above, `image` included, and nothing else.
 `shipping_key`, so `verify` builds its cart cases by lookup rather than parsing
 the display label. Manifest shipping entries are keyed by the shipping key, which
 is the store code for an entry without one, so manifests written before 0.4.0
-still resume, verify and tear down. Resume matches `pending` entries by identity
-(package: variant id + name; shipping: code + price; offer: name) before creating
-anything, so a lost response never duplicates.
+still resume, verify and tear down. Resume matches pending shipping methods by
+code and price, and offers by name. For a package, it checks the variant ID,
+purchase terms and exact name, with or without the expected variant suffix.
+If the variant and terms match but the name differs, resume stops before
+claiming the package or sending another create request.
 
 ## Clone contract and journal
 

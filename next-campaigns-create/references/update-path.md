@@ -110,7 +110,7 @@ campaign is not adopted and nothing else can run against it.
 
 | Blocker | What the operator does |
 |---|---|
-| two packages on one product variant | the dashboard reuses one package per variant, so an extra one is non-canonical (left from an older campaign or created over the Admin API). Find which package the funnel pages use, remove the other in the campaign's Products tab, then adopt again. If the other one is a legacy multi-unit package (a 2x or 3x of the variant), move any page that sells it to the single package and a quantity offer before removing it |
+| two packages on one product variant with the same purchase terms (both one-time, or both on one schedule) | the platform refuses new ones, so an extra one is left from an older campaign. A one-time package and subscriptions on different schedules are not a blocker. Find which package the funnel pages use, remove the other in the campaign's Products tab, then adopt again. If the other one is a legacy multi-unit package (a 2x or 3x of the variant), move any page that sells it to the single package and a quantity offer before removing it |
 | two campaign shipping methods on one store code | remove one in the dashboard, then adopt again |
 | two offers with the same name | rename one in the dashboard, then adopt again |
 | a `count` offer whose threshold does not read back as a whole number | read the threshold in the dashboard, correct the offer there, then adopt again |
@@ -207,9 +207,10 @@ only, and `diff` never promotes it. `diff` refuses a `--plan` that is the canoni
 | What the operator asks for | The edit in `campaign-plan.next.json` |
 |---|---|
 | a different price on a package | that `packages[]` entry's `price` (decimal string, 2 places) |
-| a different subscription price or interval | `price_recurring`, `interval`, `interval_count` on that entry, all three together or none |
+| a different subscription price or interval | `price_recurring`, `interval`, `interval_count` on that entry, all three together or none. The new schedule must not be one another package on that variant has; to swap two schedules, do 2 updates through a temporary schedule |
 | rename the campaign | `campaign.name` |
-| rename a package | that entry's `name`, bare: the API appends `" - {variant}"` itself |
+| rename a package | that entry's `name`, in full. An update stores the name exactly as sent, so include the variant if shoppers should see it (`Travel Mug XL - Blue`); `diff` warns when a rename drops it |
+| fix a name that shows the variant twice (`Mug - Blue - Blue`) | the plan reads that name as `Mug - Blue`, so the same name again is no change. Rename to any other text, such as `Mug (Blue)`, or correct it in the dashboard |
 | rename an offer | that `offers[]` entry's `name` (unique per campaign) |
 | a different shipping price | that `shipping_methods[]` entry's `price` |
 | different shipping countries | `campaign.available_shipping_countries` (alpha-2 codes; `[]` clears it) |
@@ -227,7 +228,8 @@ only, and `diff` never promotes it. `diff` refuses a `--plan` that is the canoni
 | resume a switched-off offer | remove `available` from that offer, or set it to `true` |
 | create or add an offer switched off | the new `offers[]` entry (below) with `"available": false`; the POST carries it and the store creates the offer disabled |
 | a different voucher code | that offer's `code` (unique per campaign, `A-Z0-9`) |
-| add a bump package | a new `packages[]` entry: a fresh `key`, `role: "bump"`, `name`, `variant_title`, `product_id`, `product_variant_ids` (a variant no other package uses), `price` |
+| add a bump package | a new `packages[]` entry: a fresh `key`, `role: "bump"`, `name` (without the variant: a create appends it), `variant_title`, `product_id`, `product_variant_ids` (a variant no other package uses), `price` |
+| sell a variant on another schedule as well | a new `packages[]` entry on the same `product_id` and `product_variant_ids`: a fresh `key`, `role`, a `name` that tells it apart, `variant_title`, `price`, `price_recurring`, `interval` (`day`, `week`, `month`, `year`) and `interval_count`. One package per variant and purchase terms; the existing offers do not cover it until its key is in their `condition.package_keys` |
 | add an offer | a new `offers[]` entry: a fresh `key`, `name`, `offer_type`, `condition`, `benefit`, and `code` for a voucher; leave `available` out for an enabled offer |
 | set or replace a package image | `"image": {"src": "https://...", "file_name": "hero"}` on that package |
 | remove a package | delete its `packages[]` entry (a DELETE: see U4 and `--allow-delete`) |
@@ -296,7 +298,9 @@ typo in one is reported rather than quietly removed.
 
 A new package's key must be one the canonical plan does not use and the manifest
 does not own, or `update` refuses the POST as a duplicate. Keep the engine's own
-shapes for readability: `pkg-{variant_id}` for a package, `offer-{something}`
+shapes for readability: `pkg-{variant_id}` for a package
+(`pkg-{variant_id}-{interval_count}-{interval}` for a subscription beside another
+package on that variant), `offer-{something}`
 for an offer.
 
 ---

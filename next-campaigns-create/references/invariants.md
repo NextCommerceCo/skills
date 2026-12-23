@@ -18,7 +18,8 @@ existing offer semantics, including `all_packages`.
 
 Beside the doctrine:
 
-- One package per variant and one campaign shipping method per store code (SKILL.md,
+- One package per variant and purchase terms (one-time, or each interval and
+  interval count), and one campaign shipping method per store code (SKILL.md,
   Platform uniqueness rules).
 - A full-price package sold after the order is `--post-purchase`, never a
   bump.
