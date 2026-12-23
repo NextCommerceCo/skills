@@ -6194,6 +6194,15 @@ class DiffMatrix(_AdoptedRun):
 class DiffMatrixRecurring(_AdoptedRun):
     seed_kw = {"recurring": True}
 
+    def test_missing_count_does_not_conflict_with_a_schedule_change(self):
+        hero = self.state["packages"][self.cid][self.ids("packages")["pkg-801"]]
+        del hero["interval_count"]
+        cand = self.cand()
+        cand["packages"][0]["interval_count"] = 2
+        self.assertEqual(self.diff(cand), 0, self.out())
+        self.assertEqual(self.ops(), [("PATCH", "packages", "pkg-801")])
+        self.assertEqual(self.change_set()["ops"][0]["body"], {"interval": "month", "interval_count": 2})
+
     def test_a_price_change_keeps_the_recurring_fields(self):
         cand = self.cand()
         cand["packages"][0]["price"] = "29.95"

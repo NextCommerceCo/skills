@@ -4494,7 +4494,9 @@ def normalize_snapshot(snap: dict, currency: str, man=None, plan=None, renamed=N
     for x in snap.get("packages") or []:
         vid = x.get("product_variant_id")
         e = pkg_entries.get(x.get("id"))
-        plan_p = plan_pk.get(e.get("key")) if e else plan_by_terms.get((vid, live_terms(x)))
+        terms = live_terms(x)
+        interval, count = terms or (None, None)
+        plan_p = plan_pk.get(e.get("key")) if e else plan_by_terms.get((vid, terms))
         recurring = next((p.get("price_recurring") for p in x.get("prices") or []
                           if isinstance(p, dict) and p.get("currency") == currency), None)
         out["packages"].append(dict({
@@ -4504,8 +4506,8 @@ def normalize_snapshot(snap: dict, currency: str, man=None, plan=None, renamed=N
                                              (e or {}).get("name"))),
             "price": _money_or_none(_price_in(x, currency)),
             "price_recurring": _money_or_none(recurring),
-            "interval": x.get("interval") or None,
-            "interval_count": x.get("interval_count"),
+            "interval": interval,
+            "interval_count": count,
             "image": x.get("image") or None,
         }, **other_prices(x)))
     for x in snap.get("shipping_methods") or []:

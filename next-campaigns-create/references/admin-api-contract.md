@@ -1065,6 +1065,8 @@ Rules, because the hash moves if any of them change:
   on adopt, a difference in a diff.
 - `""` and `null` collapse for `statement_descriptor`, `interval` and
   `price_rounding`; `additional_currencies` `null` becomes `[]`.
+- For subscriptions, a missing or null `interval_count` means 1 in adoption,
+  verification and change comparisons. One-time packages have no schedule.
 - Code lists, `package_ids` and the sections themselves are sorted, so the hash
   does not move with the order the store happens to list things in.
 - A package `name` is stripped to its bare form before comparison: the plan's own
