@@ -101,14 +101,15 @@ package, and with `price_rounding` omitted.
 | Buy 1 | hero | 1 | 0 | 49.95 | 49.95 |
 | Gift Memorial Ornament | gift-7 | 1 | 100 | 0.00 | 0.00 |
 
-The gift is free whenever it is in the cart, including a gift-only cart.
-Free shipping, if requested, stays on the hero keys, so a gift-only cart
-still pays shipping.
+The table assumes `gift-free` is active. If it is paused or missing,
+the shopper could pay 24.95. Keep the gift out of the cart and promotional
+copy until the offer is active and the gift line is verified at zero in
+each target currency. Then use `"noSlot": true` for automatic addition or
+show a visible choice for customer selection.
 
-The Offers API does not auto-add the gift, does not remove it when the hero
-is absent, and does not wait for a min spend or hero quantity. The page
-builder adds the gift to the bundle with `noSlot: true` for automatic
-selection or shows a visible gift choice for customer selection.
+The active offer also discounts a gift-only cart, which still pays shipping.
+The page must enforce eligibility and add or remove the gift. The Offers API
+checks neither minimum spend nor hero quantity for this offer.
 
 `--offer-type quantity --gift 7:24.95` keeps the Buy 1/2/3 ladder on the
 hero and adds the same gift composition. The 100% gift offer does not compete

@@ -103,8 +103,8 @@ emit a non-monotonic mix.
 Different product or variant as the free item is a platform gap: the API has
 no separate benefit `package_ids`. Putting both SKUs in one scope discounts
 the paid item too. Scoping only the gift makes the condition track gift
-quantity. Use `--offer-type gwp` for a gift package that is free whenever it
-is in the cart, not when the hero qualifies.
+quantity. For a separate gift package use `--offer-type gwp` and follow the
+[gift activation checks](#gift-with-purchase) before offering it for free.
 
 `--ctc high` refuses BXGY. It is a quantity structure.
 

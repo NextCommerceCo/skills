@@ -142,10 +142,12 @@ that deal is one offer at 33.33% off every unit once the cart has 3. At 3 units
 of 49.95 the payable is 99.90 (pay for two). That match holds for this price
 with no rounding; other prices can land a few cents off, and rounding to .95
 would make it 101.85. A fourth unit still gets 33.33%
-off, which is more discount than a repeating BOGO. A gift with purchase is a
-separate gift package with a 100% offer that applies whenever that package is
-in the cart, not when the hero quantity or spend is met. The assistant will
-say so before you approve.
+off, which is more discount than a repeating BOGO.
+
+A gift has its own package price. When active, the 100% offer applies even
+if the gift is the only item in the cart. Your page controls eligibility.
+Wait for a verified zero price in every target currency before offering it
+for free.
 
 > [!NOTE]
 > Combining Buy 1 at 50% with buy 2 get 1 free on the same products does not
