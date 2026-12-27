@@ -1,6 +1,6 @@
 ---
 name: next-campaigns-create
-version: 1.3.7
+version: 1.3.8
 description: |
   Create, clone, adopt or change a NEXT campaign through the Admin API.
   Use for packages and subscriptions, shipping, offers, BOGO, gifts,
