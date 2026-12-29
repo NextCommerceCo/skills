@@ -396,6 +396,12 @@ class LandedUnitRounding(unittest.TestCase):
     def test_exact_discount_is_not_rounded(self):
         self.assertEqual(ca.landed_unit(Decimal("40.00"), Decimal("25"), None), Decimal("30.00"))
 
+    def test_price_rounding_just_below_and_at_a_whole_dollar(self):
+        # At 55% off, the raw units are 35.9955 and 36.0000 respectively.
+        for anchor, unit in (("79.99", "35.95"), ("80.00", "36.95")):
+            with self.subTest(anchor=anchor):
+                self.assertEqual(ca.landed_unit(Decimal(anchor), Decimal("55"), "0.95"), Decimal(unit))
+
 
 class Recommendation(unittest.TestCase):
     def setUp(self):
@@ -433,6 +439,22 @@ class Recommendation(unittest.TestCase):
         landed = {l["tier"]: l for l in plan["landed_prices"]}
         self.assertEqual(landed["Buy 1"]["unit_after"], "24.95")
         self.assertEqual(plan["offers"][0]["benefit"]["price_rounding"], "0.95")
+
+    def test_rounded_tiers_and_upsells_match_calculate(self):
+        # Cart unit prices reported in #91, using the local discovery fixture.
+        plan = ca.recommend(self.disc, ns(anchor_price="79.99", tiers="50,55,60", rounding="0.95",
+                                          exit="10", upsell=["7:299.00:30", "16:64.99:30", "19:39.99:30"]))
+        self.assertEqual(ca.validate_plan(plan), [])
+        self.assertCountEqual(
+            [(row["anchor"], row["pct"], row["unit_after"]) for row in plan["landed_prices"]],
+            [("79.99", 50, "39.95"), ("79.99", 55, "35.95"), ("79.99", 60, "31.95"),
+             ("299.00", 30, "209.95"), ("64.99", 30, "45.95"), ("39.99", 30, "27.95")],
+        )
+        # Verify stacks the exit discount on each tier's rounded unit price.
+        ids = {p["key"]: 100 + i for i, p in enumerate(plan["packages"])}
+        totals = {c.name: c.expected for c in ca._cart_cases_from_plan(plan, ids)}
+        self.assertEqual(totals["Buy 2 + exit voucher"], Decimal("65.90"))
+        self.assertEqual(totals["Buy 3 + exit voucher"], Decimal("86.85"))
 
     def assertRoundingRefused(self, *needles, **kw):
         with self.assertRaises(ca.CampaignAdminError) as cm:

@@ -371,7 +371,7 @@
     {
       "id": "next-campaigns-create",
       "name": "Campaign Provisioning",
-      "version": "1.3.7",
+      "version": "1.3.8",
       "path": "next-campaigns-create/SKILL.md",
       "domain": "campaigns",
       "description": "Create, clone or update NEXT campaigns, packages, shipping and offers with operator approval.",
